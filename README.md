@@ -148,9 +148,8 @@ robotics_project/
             ├── setup.py                # registers the executables below
             ├── package.xml
             ├── launch/
-            │   └── simple_move.launch.py
+            │   └── waypoints.launch.py
             └── ur_app_demo/
-                ├── simple_move.py      # move to one pose
                 └── waypoints.py        # move through a list of poses (edit here)
 ```
 

@@ -19,11 +19,10 @@ setup(
     zip_safe=True,
     maintainer='gabri',
     maintainer_email='gabriel@kappelgaard.com',
-    description='Minimal moveit_py move demo for a UR5e',
+    description='Minimal pymoveit2 move demo for a UR5e',
     license='TODO: License declaration',
     entry_points={
         'console_scripts': [
-            'simple_move = ur_app_demo.simple_move:main',
             'waypoints = ur_app_demo.waypoints:main',
             'arduino_bridge = ur_app_demo.arduino_bridge:main',
             'stop_on_force = ur_app_demo.stop_on_force:main',

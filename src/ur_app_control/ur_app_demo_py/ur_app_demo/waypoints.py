@@ -2,8 +2,8 @@
 """
 Move a UR robot through a list of absolute waypoints using pymoveit2.
 
-Same setup as simple_move.py, but instead of one target it visits every
-entry in WAYPOINTS, top to bottom. Requires a running MoveIt 2 move_group.
+Visits every entry in WAYPOINTS, top to bottom (a single entry moves to one
+pose). Requires a running MoveIt 2 move_group.
 
 If stop_on_force stops the robot (/force_stop == True), the script waits until
 /force_stop goes False, then re-plans to the SAME waypoint and continues.
@@ -34,8 +34,20 @@ from pymoveit2 import MoveIt2
 from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
 from std_msgs.msg import Bool
 
-# Reuse the robot configuration from simple_move.py
-from ur_app_demo.simple_move import GROUP, JOINT_NAMES, BASE_LINK, END_EFFECTOR
+# UR robot configuration
+GROUP = "ur_manipulator"
+
+JOINT_NAMES = [
+    "shoulder_pan_joint",
+    "shoulder_lift_joint",
+    "elbow_joint",
+    "wrist_1_joint",
+    "wrist_2_joint",
+    "wrist_3_joint",
+]
+
+BASE_LINK = "base_link"
+END_EFFECTOR = "tool0"
 
 
 # ---------------------------------------------------------------------------

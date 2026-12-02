@@ -1,5 +1,5 @@
 
-"""Run simple_move using the existing UR MoveIt configuration."""
+"""Run waypoints using the existing UR MoveIt configuration."""
 
 from launch import LaunchDescription
 from launch.actions import (
@@ -39,10 +39,10 @@ def generate_launch_description():
     )
 
     # Python node using pymoveit2.
-    simple_move = Node(
+    waypoints = Node(
         package="ur_app_demo",
-        executable="simple_move",
-        name="simple_move",
+        executable="waypoints",
+        name="waypoint_move",
         output="screen",
     )
 
@@ -59,6 +59,6 @@ def generate_launch_description():
 
         moveit,
 
-        # Start simple_move after MoveIt has been launched.
-        simple_move,
+        # Start waypoints after MoveIt has been launched.
+        waypoints,
     ])
