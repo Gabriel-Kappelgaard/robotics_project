@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Read integer lines from an Arduino over serial and publish as Int32."""
+"""Bridge between an Arduino (serial) and ROS 2.
+
+Arduino -> ROS: integer lines are published as Int32 on /arduino_force.
+ROS -> Arduino: Int32 messages on /gripper_cmd are written as "G<value>\\n".
+One node owns the serial port, so both directions live here.
+"""
 import rclpy
 import serial
 from rclpy.node import Node
@@ -17,7 +22,14 @@ class ArduinoBridge(Node):
             timeout=0)
         self._buf = b''
         self._pub = self.create_publisher(Int32, 'arduino_force', 10)
+        self.create_subscription(Int32, 'gripper_cmd', self._on_gripper_cmd, 10)
         self.create_timer(0.01, self._poll)
+
+    def _on_gripper_cmd(self, msg):
+        try:
+            self._ser.write(f'G{msg.data}\n'.encode())
+        except serial.SerialException as e:
+            self.get_logger().error(f'serial write failed: {e}')
 
     def _poll(self):
         self._buf += self._ser.read(self._ser.in_waiting)
