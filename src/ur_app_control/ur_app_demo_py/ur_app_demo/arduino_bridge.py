@@ -15,7 +15,7 @@ class ArduinoBridge(Node):
     def __init__(self):
         super().__init__('arduino_bridge')
         self.declare_parameter('port', '/dev/ttyACM0')
-        self.declare_parameter('baud', 9600)
+        self.declare_parameter('baud', 115200)
         self._ser = serial.Serial(
             self.get_parameter('port').value,
             self.get_parameter('baud').value,
