@@ -36,6 +36,9 @@ python3 -c "import rtde_control" 2>/dev/null \
   || { echo "ur_rtde missing: pip install ur_rtde (see README)"; exit 1; }
 [[ -d /opt/ros/jazzy/share/rmw_cyclonedds_cpp ]] \
   || { echo "Cyclone missing: sudo apt install ros-jazzy-rmw-cyclonedds-cpp"; exit 1; }
+# The tmux windows get ROS, the workspace and the DDS settings from ~/.bashrc
+[[ "${RMW_IMPLEMENTATION:-}" == rmw_cyclonedds_cpp && -n "${CYCLONEDDS_URI:-}" ]] \
+  || { echo "shell not set up: see README, Setup step 5 (Shell setup)"; exit 1; }
 
 # URSim's controller (URControl) binds ports 30001-30004 at startup and exits if
 # any is taken; the pendant then only says "no controller". The container uses
@@ -84,9 +87,6 @@ if $BUILD; then
   (cd "$WS" && source /opt/ros/jazzy/setup.bash && colcon build --symlink-install)
 fi
 
-# Prefix run in every pane: Cyclone DDS on loopback (see cyclonedds.xml)
-SRC="source /opt/ros/jazzy/setup.bash && source $WS/install/setup.bash && export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp CYCLONEDDS_URI=file://$WS/cyclonedds.xml"
-
 tmux kill-session -t "$SESSION" 2>/dev/null || true
 tmux new-session -d -s "$SESSION" -n shell
 tmux set-option -t "$SESSION" mouse on
@@ -94,7 +94,7 @@ tmux set-option -t "$SESSION" mouse on
 # win <name> <delay_s> <command>
 win() {
   tmux new-window -t "$SESSION:" -n "$1"
-  tmux send-keys -t "$SESSION:$1" "$SRC; sleep $2; $3" C-m
+  tmux send-keys -t "$SESSION:$1" "sleep $2; $3" C-m
 }
 
 # 1. URSim (only in ursim mode). Pendant: http://localhost:6080/vnc.html
@@ -109,14 +109,13 @@ win view 3 "ros2 launch ur_app_demo view_rtde.launch.py robot_ip:=$ROBOT_IP"
 if $ARDUINO; then
   win bridge 3 "ros2 launch ur_app_demo arduino_bridge.launch.py port:=$PORT"
   ECHO_PANE=$(tmux split-window -t "$SESSION:bridge" -v -P -F '#{pane_id}')
-  tmux send-keys -t "$ECHO_PANE" "$SRC; sleep 6; ros2 topic echo /arduino_force std_msgs/msg/Int32 --no-daemon" C-m
+  tmux send-keys -t "$ECHO_PANE" "sleep 6; ros2 topic echo /arduino_force std_msgs/msg/Int32" C-m
   FORCE_ARGS="-p threshold:=$THRESHOLD"
 else
   FORCE_ARGS="-p force_stop:=false"
 fi
 
 # 4. Shell (first window) with the waypoints command pre-typed (not executed)
-tmux send-keys -t "$SESSION:shell" "$SRC" C-m
 tmux send-keys -t "$SESSION:shell" "ros2 run ur_app_demo waypoints --ros-args -p robot_ip:=$ROBOT_IP $FORCE_ARGS"
 
 tmux select-window -t "$SESSION:shell"

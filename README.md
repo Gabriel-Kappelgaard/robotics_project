@@ -39,13 +39,7 @@ on and release the brakes, then press Enter in the `shell` window.
 
 ### By hand
 
-ROS uses Cyclone DDS, limited to this machine by [`cyclonedds.xml`](cyclonedds.xml).
-In every terminal:
-```bash
-source /opt/ros/jazzy/setup.bash && source ~/robotics_project/install/setup.bash
-export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
-export CYCLONEDDS_URI=file://$HOME/robotics_project/cyclonedds.xml
-```
+Every terminal is ready to use once the [shell setup](#5-shell-setup) is done.
 
 **Terminal 1: Arduino bridge** (skip without a sensor)
 ```bash
@@ -178,8 +172,30 @@ git clone https://github.com/Gabriel-Kappelgaard/robotics_project.git ~/robotics
 cd ~/robotics_project
 rosdep install --from-paths src --ignore-src -r -y
 colcon build
-source install/setup.bash
 ```
+
+### 5. Shell setup
+
+Add the workspace and the DDS settings to `~/.bashrc`, so every new terminal
+(including the tmux windows from `start_env.sh`) has them:
+```bash
+cat >> ~/.bashrc <<'EOF'
+source ~/robotics_project/install/setup.bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CYCLONEDDS_URI=file://$HOME/robotics_project/cyclonedds.xml
+EOF
+```
+Then open a new terminal.
+
+| Line | Why |
+|---|---|
+| `source .../install/setup.bash` | Adds this workspace's packages (`ur_app_demo`, ...) on top of ROS |
+| `RMW_IMPLEMENTATION` | Every node uses Cyclone DDS |
+| `CYCLONEDDS_URI` | Uses [`cyclonedds.xml`](cyclonedds.xml), which keeps discovery on this machine (loopback) |
+
+Without the last two, nodes in different terminals can't see each other's
+topics. If `ros2 topic list` misses topics that `ros2 topic list --no-daemon`
+shows, run `ros2 daemon stop` once.
 
 ### Real robot
 
@@ -225,7 +241,7 @@ line to `console_scripts` in `setup.py`.
 | `waypoint ... is not reachable` | The pose is out of reach or outside the safety limits. Move it closer to the base or change the orientation. |
 | `FAULT: ... control script not running` | Robot not powered on / brakes not released, or a protective stop. Clear it on the pendant and restart the node. |
 | Waits forever at start | `force_stop` is on and no `/arduino_force` value below `threshold - hysteresis` has arrived. Check the bridge or use `force_stop:=false`. |
-| Nodes don't see each other's topics | Every terminal needs the same `RMW_IMPLEMENTATION` and `CYCLONEDDS_URI` (see [By hand](#by-hand)). |
+| Nodes don't see each other's topics | Every terminal needs the same `RMW_IMPLEMENTATION` and `CYCLONEDDS_URI` (see [Shell setup](#5-shell-setup)). Then `ros2 daemon stop`. |
 | `No executable found` | Rebuild and `source install/setup.bash`. Check `ros2 pkg executables ur_app_demo`. |
 
 ## References
