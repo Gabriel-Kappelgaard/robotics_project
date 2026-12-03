@@ -115,6 +115,12 @@ source install/setup.bash
 | `resume_delay` | `1.0` | Seconds the value must stay low before resuming |
 | `stale_s` | `0.5` | Stop if no sensor message arrives for this long |
 
+To compare the corrected force with the raw gauge reading (`start_env.sh` opens
+this in the `plot` window):
+```bash
+ros2 run rqt_plot rqt_plot /arduino_force/data /arduino_force_raw/data
+```
+
 After a stop the robot continues to the same waypoint. A protective stop,
 emergency stop or lost connection ends the run; restart the node afterwards.
 
@@ -124,7 +130,7 @@ emergency stop or lost connection ends the run; restart the node afterwards.
 |---|---|
 | `rtde_demo <ip>` | Small smoke test without ROS: nudge base, 5 cm up and back |
 | `rtde_joint_states` | Publishes `/joint_states` from RTDE (used by `view_rtde.launch.py`) |
-| `arduino_bridge` | Serial ⇄ ROS: `/arduino_force` out, `/gripper_cmd` in |
+| `arduino_bridge` | Serial ⇄ ROS: `/arduino_force` (corrected) and `/arduino_force_raw` out, `/gripper_cmd` in |
 
 ---
 

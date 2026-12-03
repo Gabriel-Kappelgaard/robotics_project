@@ -105,11 +105,13 @@ fi
 # 2. RViz view: joint states read over RTDE (read-only, safe alongside motion)
 win view 3 "ros2 launch ur_app_demo view_rtde.launch.py robot_ip:=$ROBOT_IP"
 
-# 3. Arduino bridge (top), live sensor echo (bottom)
+# 3. Arduino bridge (top), live sensor echo (bottom), force plot
 if $ARDUINO; then
   win bridge 3 "ros2 launch ur_app_demo arduino_bridge.launch.py port:=$PORT"
   ECHO_PANE=$(tmux split-window -t "$SESSION:bridge" -v -P -F '#{pane_id}')
   tmux send-keys -t "$ECHO_PANE" "sleep 6; ros2 topic echo /arduino_force std_msgs/msg/Int32" C-m
+  # live plot of corrected vs raw force
+  win plot 6 "ros2 run rqt_plot rqt_plot /arduino_force/data /arduino_force_raw/data"
   FORCE_ARGS="-p threshold:=$THRESHOLD"
 else
   FORCE_ARGS="-p force_stop:=false"

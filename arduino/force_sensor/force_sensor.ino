@@ -1,8 +1,9 @@
 /*
   Uno R3: HX711 strain gauge + BNO055.
   Streams the force magnitude on the gauge, with the load's own weight and
-  inertia removed, as one integer per line in millinewtons (115200 baud):
-      force_mN
+  inertia removed (corrected), and as measured (raw), in millinewtons
+  (115200 baud):
+      corrected_mN,raw_mN
 
   Fusion: the BNO055 (IMUPLUS mode) gives gravity along the gauge axis from
   its orientation estimate, plus the arm's motion acceleration. The mass
@@ -26,7 +27,7 @@
 #define HX711_SCK  3
 
 const float F_CAL_FACTOR = 20934.0f;  // raw counts per newton
-const float GRIPPER_MASS = 0.0f;      // kg below the gauge at tare. TODO measure
+const float GRIPPER_MASS = 0.5f;      // kg below the gauge at tare. TODO measure, assumed for now
 const float ROD_MASS     = 0.0f;      // kg. TODO measure
 
 float m = GRIPPER_MASS;  // kg currently below the gauge
@@ -83,6 +84,9 @@ void loop() {
 
   // The tare removed GRIPPER_MASS * acc_tare; the rod was not there at tare.
   float load = m * getAxialAcceleration() - GRIPPER_MASS * acc_tare;
-  float force = strain_gauge.get_units(1) - load;
-  Serial.println(lround(fabs(force) * 1000));
+  float raw = strain_gauge.get_units(1);
+  float force = raw - load;
+  Serial.print(lround(fabs(force) * 1000));
+  Serial.print(',');
+  Serial.println(lround(fabs(raw) * 1000));
 }
