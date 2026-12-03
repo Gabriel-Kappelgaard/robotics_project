@@ -6,7 +6,7 @@ Visits every entry in WAYPOINTS, top to bottom. Talks to the robot directly
 over RTDE: no ur_robot_driver and no MoveIt are needed (and ur_robot_driver
 must NOT be controlling the robot at the same time).
 
-Force stop: the node listens on /arduino_force (std_msgs/Int32, published by
+Force stop: the node listens on /arduino_force (std_msgs/Int32 in mN, published by
 arduino_bridge). When the value reaches `threshold` the robot is stopped. Once
 it has stayed below `threshold - hysteresis` for `resume_delay` seconds, the
 robot continues to the SAME waypoint.

@@ -110,7 +110,7 @@ source install/setup.bash
 
 ## Force stop
 
-`waypoints` listens on `/arduino_force` (`std_msgs/Int32`). ROS parameters:
+`waypoints` listens on `/arduino_force` (`std_msgs/Int32`, force magnitude in mN from [the Arduino sketch](arduino/force_sensor/force_sensor.ino)). ROS parameters:
 
 | Parameter | Default | Meaning |
 |---|---|---|

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Bridge between an Arduino (serial) and ROS 2.
 
-Arduino -> ROS: integer lines are published as Int32 on /arduino_force.
+Arduino -> ROS: integer lines (force magnitude in mN) are published as Int32 on /arduino_force.
 ROS -> Arduino: Int32 messages on /gripper_cmd are written as "G<value>\\n".
+    G1 = gripper holds the rod, G0 = empty (the sketch adds the rod mass).
 One node owns the serial port, so both directions live here.
 """
 import rclpy
