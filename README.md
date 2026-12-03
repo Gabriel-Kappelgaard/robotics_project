@@ -220,6 +220,7 @@ line to `console_scripts` in `setup.py`.
 | Problem | Fix |
 |---|---|
 | `No module named rtde_control` | Install ur_rtde (Setup step 2). |
+| Pendant says "no controller" / can't power on | URSim's controller exits if ports 30001-30004 are taken. On WSL with mirrored networking, Windows programs (e.g. PyCharm) can hold them. `start_env.sh` checks this and names the program; close it and run the script again. |
 | Connection refused / timeout | Check `robot_ip`, that URSim is running, and (real robot) Remote Control mode. |
 | `waypoint ... is not reachable` | The pose is out of reach or outside the safety limits. Move it closer to the base or change the orientation. |
 | `FAULT: ... control script not running` | Robot not powered on / brakes not released, or a protective stop. Clear it on the pendant and restart the node. |
