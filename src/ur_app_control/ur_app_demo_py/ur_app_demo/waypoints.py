@@ -50,8 +50,11 @@ WAYPOINTS = [
     {"name": "point_A", "pose": [0.40,  0.20, 0.43, 180, 0, 0], "linear": False},
     {"name": "point_B", "pose": [0.40, -0.20, 0.40, 180, 0, 0], "linear": False},
     {"name": "point_C", "pose": [0.30,  0.10, 0.25, 180, 0, 0], "linear": False},
+    {"name": "point_D", "pose": [0.30, -0.10, 0.30, 180, 0, 0], "linear": False},
+    {"name": "point_E", "pose": [0.45,  0.00, 0.35, 180, 0, 0], "linear": False},
     # {"name": "home",    "joints": [0, -90, 90, -90, -90, 0]},
 ]
+REPEAT = 10                    # run the whole list this many times (force stop test)
 
 SPEED_J, ACC_J = 0.5, 0.5      # rad/s, rad/s^2   joint moves (moveJ, moveJ_IK)
 SPEED_L, ACC_L = 0.10, 0.20    # m/s, m/s^2       linear moves (moveL)
@@ -110,7 +113,7 @@ class WaypointMove(Node):
                              "or -p force_stop:=false to run without the sensor")
 
         self.waypoints = [parse_waypoint(i, wp)
-                          for i, wp in enumerate(WAYPOINTS, start=1)]
+                          for i, wp in enumerate(WAYPOINTS * REPEAT, start=1)]
 
         self.get_logger().info(f"connecting to {ip}")
         self.rc = RTDEControlInterface(ip)
