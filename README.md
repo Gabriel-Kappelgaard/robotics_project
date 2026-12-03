@@ -88,7 +88,14 @@ STEPS = [
 | `"gripper": "close"` / `"open"` | Publish `1` / `0` on `/gripper_cmd`; the bridge sends `G1` / `G0` to the Arduino, which moves the gripper and switches the mass compensation |
 | `"pause": 2.0` | Wait, in seconds |
 
-A move can add `"speed"` to override the speed for that step. The force stop
+A move can add `"speed"` to override the speed for that step.
+
+**Wiggle** (for inserting the rod): a straight-line move with `"wiggle": True`
+stops when the force reaches `WIGGLE_THRESHOLD` (below `THRESHOLD`), twists
+the tool back and forth about its own axis (wrist 3, ±`WIGGLE_ANGLE`,
+`WIGGLE_CYCLES` times), and continues the same move. After `WIGGLE_MAX`
+wiggles in one step only the normal force stop applies. ROS parameters:
+`wiggle_threshold`, `wiggle_angle`, `wiggle_cycles`, `wiggle_max`. The force stop
 works as in [Force stop](#force-stop). With the force stop on, a gripper step
 waits until `arduino_bridge` is running. `--ros-args -p name:=value` still
 overrides any setting, e.g. `python3 main.py --ros-args -p threshold:=600`.

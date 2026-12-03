@@ -34,6 +34,12 @@ Each step has a "name" and ONE of:
 Moves may add "speed" (rad/s for joint moves, m/s for linear moves) to
 override the default speed for that step.
 
+Wiggle: a linear move with "wiggle": True (e.g. inserting the rod) stops when
+the force reaches `wiggle_threshold` (below `threshold`), twists the tool
+back and forth about its own axis (wrist 3, +-`wiggle_angle` degrees,
+`wiggle_cycles` times), then continues the same move. At most `wiggle_max`
+wiggles per step; after that only the normal force stop applies.
+
 The TCP is whatever is configured on the robot; with a zero TCP offset (the
 URSim default) it is tool0.
 """
@@ -69,6 +75,7 @@ SPEED_L, ACC_L = 0.10, 0.20    # m/s, m/s^2       linear moves (moveL)
 DECEL_J, DECEL_L = 2.0, 2.0    # rad/s^2, m/s^2   used when the force stop hits
 PAUSE_SECONDS = 0.5            # pause at each waypoint
 GRIPPER_SECONDS = 1.0          # wait after a gripper step for it to open/close
+WIGGLE_SPEED, WIGGLE_ACC = 1.0, 2.0   # rad/s, rad/s^2 wrist 3 during a wiggle
 # ---------------------------------------------------------------------------
 
 # ROS parameters and their defaults. run() and --ros-args -p override them.
@@ -83,6 +90,10 @@ DEFAULT_PARAMS = {
     "speed_l": SPEED_L, "acc_l": ACC_L,
     "pause_s": PAUSE_SECONDS,
     "gripper_s": GRIPPER_SECONDS,
+    "wiggle_threshold": -1,    # mN, required when a step has "wiggle": True
+    "wiggle_angle": 5.0,       # degrees each way
+    "wiggle_cycles": 3,
+    "wiggle_max": 5,           # wiggles per step before giving up on wiggling
 }
 
 # RTDE safety_mode values that mean "the robot may move": NORMAL, REDUCED.
@@ -113,9 +124,12 @@ def parse_step(i, wp):
     if "joints" in wp:
         return {"name": name, "move": "joints", "speed": speed,
                 "q": [math.radians(a) for a in wp["joints"]]}
+    if wp.get("wiggle") and not ("pose" in wp and wp.get("linear")):
+        raise ValueError(f'step {name}: "wiggle" needs a "pose" with "linear": True')
     if "pose" in wp:
         return {"name": name, "move": "linear" if wp.get("linear") else "pose",
-                "speed": speed, "pose": to_ur_pose(wp["pose"])}
+                "speed": speed, "pose": to_ur_pose(wp["pose"]),
+                "wiggle": bool(wp.get("wiggle"))}
     if "gripper" in wp:
         if wp["gripper"] not in GRIPPER_CMD:
             raise ValueError(f'step {name}: "gripper" must be "open" or "close"')
@@ -151,6 +165,11 @@ class WaypointMove(Node):
 
         self.waypoints = [parse_step(i, wp)
                           for i, wp in enumerate(steps, start=1)]
+        if any(wp.get("wiggle") for wp in self.waypoints):
+            if not self.use_force:
+                self.get_logger().warn("wiggle needs the force sensor: disabled")
+            elif not 0 <= p["wiggle_threshold"] < self.thr:
+                raise ValueError("set wiggle_threshold (mN), below threshold")
 
         self.get_logger().info(f"connecting to {ip}")
         self.rc = RTDEControlInterface(ip)
@@ -158,7 +177,8 @@ class WaypointMove(Node):
         self._check_reachable()
 
         self.idx = 0
-        self.state = "WAIT"     # WAIT, MOVING, PAUSE, DONE, FAULT
+        self.state = "WAIT"     # WAIT, MOVING, WIGGLE, PAUSE, DONE, FAULT
+        self.wiggles = 0        # wiggles done in the current step
         self.t_pause_end = 0.0
         self.force = None
         self.t_force = 0.0
@@ -269,10 +289,34 @@ class WaypointMove(Node):
 
     def _stop_motion(self):
         idx = min(self.idx, len(self.waypoints) - 1)
-        if self.waypoints[idx]["move"] == "linear":
+        if self.state != "WIGGLE" and self.waypoints[idx]["move"] == "linear":
             self.rc.stopL(DECEL_L)
         else:
             self.rc.stopJ(DECEL_J)
+
+    def _should_wiggle(self, force):
+        return (self.use_force and self.state == "MOVING"
+                and self.waypoints[self.idx].get("wiggle")
+                and self.wiggles < self.p["wiggle_max"]
+                and force >= self.p["wiggle_threshold"])
+
+    def _start_wiggle(self):
+        """Stop, then twist wrist 3 back and forth about where it stopped."""
+        self._stop_motion()
+        self.wiggles += 1
+        q0 = list(self.rr.getActualQ())
+        angle = math.radians(self.p["wiggle_angle"])
+        path = []
+        for offset in [angle, -angle] * self.p["wiggle_cycles"] + [0.0]:
+            q = list(q0)
+            q[5] += offset
+            path.append(q + [WIGGLE_SPEED, WIGGLE_ACC, 0.0])
+        self.get_logger().warn(
+            f"wiggle {self.wiggles}/{self.p['wiggle_max']} (force={self.force})")
+        if not self.rc.moveJ(path, True):
+            self._fault("wiggle rejected")
+            return
+        self.state = "WIGGLE"
 
     def _force_stop(self, why):
         self._stop_motion()
@@ -296,9 +340,11 @@ class WaypointMove(Node):
         elif self.t_clear is None:
             self.t_clear = now
         # Stop here, not in the timer, to save up to one timer period.
-        if (self.use_force and self.state == "MOVING"
+        if (self.use_force and self.state in ("MOVING", "WIGGLE")
                 and msg.data >= self.thr):
             self._force_stop("force over threshold")
+        elif self._should_wiggle(msg.data):
+            self._start_wiggle()
 
     def _tick(self):
         if self.state in ("DONE", "FAULT"):
@@ -308,10 +354,15 @@ class WaypointMove(Node):
                         "or control script not running")
             return
 
-        if self.state == "MOVING":
+        if self.state in ("MOVING", "WIGGLE"):
             if self.use_force and time.monotonic() - self.t_force > self.stale:
                 self._force_stop("force signal stale")
                 return
+        if self.state == "WIGGLE":
+            if not self.rc.getAsyncOperationProgressEx().isAsyncOperationRunning():
+                self.state = "WAIT"     # then continue the same move
+            return
+        if self.state == "MOVING":
             if self.rc.getAsyncOperationProgressEx().isAsyncOperationRunning():
                 return
             wp = self.waypoints[self.idx]
@@ -323,6 +374,7 @@ class WaypointMove(Node):
         elif self.state == "PAUSE":
             if time.monotonic() >= self.t_pause_end:
                 self.idx += 1
+                self.wiggles = 0
                 if self.idx >= len(self.waypoints):
                     self.state = "DONE"
                     self.get_logger().info("all steps completed")
