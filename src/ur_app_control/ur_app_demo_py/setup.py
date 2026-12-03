@@ -27,6 +27,7 @@ setup(
             'arduino_bridge = ur_app_demo.arduino_bridge:main',
             'rtde_joint_states = ur_app_demo.rtde_joint_states:main',
             'rtde_demo = ur_app_demo.rtde_demo:main',
+            'imu_calibration = ur_app_demo.imu_calibration:main',
         ],
     },
 )

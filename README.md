@@ -130,7 +130,34 @@ emergency stop or lost connection ends the run; restart the node afterwards.
 |---|---|
 | `rtde_demo <ip>` | Small smoke test without ROS: nudge base, 5 cm up and back |
 | `rtde_joint_states` | Publishes `/joint_states` from RTDE (used by `view_rtde.launch.py`) |
+| `imu_calibration --ip <ip> --port <port>` | Records the BNO055 at fixed orientations and accelerations to CSV (see [IMU calibration](#imu-calibration)) |
 | `arduino_bridge` | Serial ⇄ ROS: `/arduino_force` (corrected) and `/arduino_force_raw` out, `/gripper_cmd` in |
+
+## IMU calibration
+
+Collects BNO055 data at known orientations and accelerations, for a
+calibration certificate. It owns the robot and the serial port, so stop
+`arduino_bridge` and `waypoints` first.
+
+1. Flash [`arduino/imu_calibration/imu_calibration.ino`](arduino/imu_calibration/imu_calibration.ino)
+   (streams accelerometer, gravity, linear acceleration and calibration status
+   at 50 Hz). Flash `force_sensor.ino` back afterwards.
+2. Check the orientations and motions at the top of
+   [`imu_calibration.py`](src/ur_app_control/ur_app_demo_py/ur_app_demo/imu_calibration.py)
+   (wrist-only moves from a tool-down home; check the gripper's clearance when
+   the tool points up). Gripper empty.
+3. Run:
+   ```bash
+   ros2 run ur_app_demo imu_calibration --ip 127.0.0.1 --port /dev/ttyACM0
+   ```
+
+One CSV row per IMU sample, with a `phase` label (`static:<name>`,
+`dyn:<axis>:a<acc>:...`), the robot state at the same moment, and `up_tcp`,
+the reference reading of an ideal accelerometer at rest in the TCP frame. The
+script prints the mean reading per orientation at the end. The IMU mount
+rotation is not assumed; estimate it from the static phases (e.g.
+`scipy.spatial.transform.Rotation.align_vectors`). For the dynamic phases,
+differentiate `target_tcp_speed` over `robot_t`.
 
 ---
 
@@ -231,6 +258,7 @@ robotics_project/
                 ├── waypoints.py        # move through a list of poses (edit here)
                 ├── rtde_demo.py
                 ├── rtde_joint_states.py
+                ├── imu_calibration.py  # IMU data at known orientations / accelerations
                 └── arduino_bridge.py
 ```
 
