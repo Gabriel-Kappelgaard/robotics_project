@@ -1,71 +1,124 @@
 #!/usr/bin/env bash
-# Start the whole UR test environment in one tmux session.
-# Usage: ./start_env.sh [mock|ursim|real] [--build]
-#   mock  : ur_robot_driver mock hardware
-#   ursim : URSim in docker (ur_client_library), driver connects to it
-#   real  : physical UR5e, set ROBOT_IP=<ip>
-# Env overrides: ROBOT_IP, PORT (Arduino serial port), WS (workspace)
+# Start the whole UR test environment (ur_rtde, no MoveIt) in one tmux session.
+# Usage: ./start_env.sh [ursim|real] [--build] [--no-arduino]
+#   ursim        : URSim in docker (container "ursim", host networking)
+#   real         : physical UR5e, set ROBOT_IP=<ip>
+#   --build      : colcon build the workspace first
+#   --no-arduino : skip arduino_bridge and run waypoints with force_stop:=false
+# Env overrides: ROBOT_IP, PORT (Arduino serial port), THRESHOLD, WS (workspace)
 # Stop everything: tmux kill-session -t ur
 set -euo pipefail
 
-MODE="${1:-mock}"
-BUILD="${2:-}"
+MODE="${1:-ursim}"
+shift || true
+BUILD=false
+ARDUINO=true
+for arg in "$@"; do
+  case "$arg" in
+    --build) BUILD=true ;;
+    --no-arduino) ARDUINO=false ;;
+    *) echo "unknown option: $arg"; exit 1 ;;
+  esac
+done
 WS="${WS:-$HOME/robotics_project}"
 PORT="${PORT:-/dev/ttyACM0}"
+THRESHOLD="${THRESHOLD:-512}"
 SESSION=ur
 
 case "$MODE" in
-  mock)  ROBOT_IP="yyy.yyy.yyy.yyy"; DRIVER_EXTRA="use_mock_hardware:=true" ;;
-  ursim) ROBOT_IP="${ROBOT_IP:-127.0.0.1}"; DRIVER_EXTRA="" ;;
-  real)  : "${ROBOT_IP:?set ROBOT_IP=<robot ip> for real mode}"; DRIVER_EXTRA="" ;;
-  *) echo "mode must be mock|ursim|real"; exit 1 ;;
+  ursim) ROBOT_IP="${ROBOT_IP:-127.0.0.1}" ;;
+  real)  : "${ROBOT_IP:?set ROBOT_IP=<robot ip> for real mode}" ;;
+  *) echo "mode must be ursim|real"; exit 1 ;;
 esac
 
 command -v tmux >/dev/null || { echo "install tmux: sudo apt install tmux"; exit 1; }
+python3 -c "import rtde_control" 2>/dev/null \
+  || { echo "ur_rtde missing: pip install ur_rtde (see README)"; exit 1; }
+[[ -d /opt/ros/jazzy/share/rmw_cyclonedds_cpp ]] \
+  || { echo "Cyclone missing: sudo apt install ros-jazzy-rmw-cyclonedds-cpp"; exit 1; }
+# The tmux windows get ROS, the workspace and the DDS settings from ~/.bashrc
+[[ "${RMW_IMPLEMENTATION:-}" == rmw_cyclonedds_cpp && -n "${CYCLONEDDS_URI:-}" ]] \
+  || { echo "shell not set up: see README, Setup step 5 (Shell setup)"; exit 1; }
 
-if [[ "$BUILD" == "--build" ]]; then
+# URSim's controller (URControl) binds ports 30001-30004 at startup and exits if
+# any is taken; the pendant then only says "no controller". The container uses
+# host networking, and with WSL mirrored networking Windows programs share these
+# ports too (PyCharm has been seen holding 30001), so look on both sides.
+UR_PORTS=(30001 30002 30003 30004)
+
+urcontrol_running() { docker exec ursim ps -C URControl -o pid= >/dev/null 2>&1; }
+
+ur_port_holders() {
+  local filter
+  filter=$(printf 'sport = :%s or ' "${UR_PORTS[@]}")
+  ss -ltnpH "( ${filter% or } )" | awk '{print "  WSL     " $4, $6}'
+  if command -v powershell.exe >/dev/null \
+      && [[ "$(wslinfo --networking-mode 2>/dev/null)" == mirrored ]]; then
+    powershell.exe -NoProfile -Command "Get-NetTCPConnection -LocalPort $(IFS=,; echo "${UR_PORTS[*]}") -State Listen -ErrorAction SilentlyContinue | ForEach-Object { '  Windows {0}:{1} {2} (pid {3})' -f \$_.LocalAddress, \$_.LocalPort, (Get-Process -Id \$_.OwningProcess).ProcessName, \$_.OwningProcess }" 2>/dev/null | tr -d '\r'
+  fi
+}
+
+check_ursim() {
+  local running holders
+  running=$(docker inspect -f '{{.State.Running}}' ursim 2>/dev/null) \
+    || { echo "no 'ursim' container: see README, Setup step 3"; exit 1; }
+  if [[ "$running" == true ]]; then
+    # give a freshly started container a few seconds to launch URControl
+    for _ in 1 2 3 4 5; do urcontrol_running && return 0; sleep 2; done
+  fi
+  holders=$(ur_port_holders)
+  if [[ -n "$holders" ]]; then
+    echo "URSim's controller can't start: ports ${UR_PORTS[*]} must be free, but are held by:"
+    echo "$holders"
+    echo "Close those programs and run $0 again."
+    exit 1
+  fi
+  if [[ "$running" == true ]]; then
+    echo "URSim is running without its controller (URControl); restarting the container"
+    docker restart ursim >/dev/null
+  fi
+}
+
+if [[ "$MODE" == ursim ]]; then
+  check_ursim
+fi
+
+if $BUILD; then
   (cd "$WS" && source /opt/ros/jazzy/setup.bash && colcon build --symlink-install)
 fi
 
-# Prefix run in every pane (discovery server env is required in WSL)
-SRC="source /opt/ros/jazzy/setup.bash && source $WS/install/setup.bash && export ROS_DISCOVERY_SERVER=127.0.0.1:11811"
-
 tmux kill-session -t "$SESSION" 2>/dev/null || true
-pkill -f fast-discovery-server 2>/dev/null || true
-tmux new-session -d -s "$SESSION" -n discovery
+tmux new-session -d -s "$SESSION" -n shell
 tmux set-option -t "$SESSION" mouse on
 
 # win <name> <delay_s> <command>
 win() {
   tmux new-window -t "$SESSION:" -n "$1"
-  tmux send-keys -t "$SESSION:$1" "$SRC; sleep $2; $3" C-m
+  tmux send-keys -t "$SESSION:$1" "sleep $2; $3" C-m
 }
 
-# 1. Fast DDS discovery server
-tmux send-keys -t "$SESSION:discovery" \
-  "source /opt/ros/jazzy/setup.bash; fastdds discovery --server-id 0" C-m
-
-# 2. URSim (only in ursim mode)
+# 1. URSim (only in ursim mode). Pendant: http://localhost:6080/vnc.html
 if [[ "$MODE" == "ursim" ]]; then
   win ursim 0 "docker start -ai ursim"
 fi
 
-# 3. UR driver
-win driver 3 "ros2 launch ur_robot_driver ur_control.launch.py ur_type:=ur5e robot_ip:=$ROBOT_IP $DRIVER_EXTRA launch_rviz:=false"
+# 2. RViz view: joint states read over RTDE (read-only, safe alongside motion)
+win view 3 "ros2 launch ur_app_demo view_rtde.launch.py robot_ip:=$ROBOT_IP"
 
-# 4. MoveIt + RViz (waits for the driver)
-win moveit 15 "ros2 launch ur_moveit_config ur_moveit.launch.py ur_type:=ur5e launch_rviz:=true"
+# 3. Arduino bridge (top), live sensor echo (bottom), force plot
+if $ARDUINO; then
+  win bridge 3 "ros2 launch ur_app_demo arduino_bridge.launch.py port:=$PORT"
+  ECHO_PANE=$(tmux split-window -t "$SESSION:bridge" -v -P -F '#{pane_id}')
+  tmux send-keys -t "$ECHO_PANE" "sleep 6; ros2 topic echo /arduino_force std_msgs/msg/Int32" C-m
+  # live plot of corrected vs raw force
+  win plot 6 "ros2 run rqt_plot rqt_plot /arduino_force/data /arduino_force_raw/data"
+  FORCE_ARGS="-p threshold:=$THRESHOLD"
+else
+  FORCE_ARGS="-p force_stop:=false"
+fi
 
-# 5. Arduino bridge + stop_on_force (top), live sensor echo (bottom)
-win bridge 3 "ros2 run ur_app_demo arduino_bridge --ros-args -p port:=$PORT"
-win stop 3 "ros2 run ur_app_demo stop_on_force --ros-args -p threshold:=${THRESHOLD:-512}"
-ECHO_PANE=$(tmux split-window -t "$SESSION:bridge" -v -P -F '#{pane_id}')
-tmux send-keys -t "$ECHO_PANE" "$SRC; sleep 6; export ROS_SUPER_CLIENT=true; ros2 topic echo /arduino_force std_msgs/msg/Int32 --no-daemon" C-m
-
-# 6. Free shell with the demo command pre-typed (not executed)
-tmux new-window -t "$SESSION:" -n shell
-tmux send-keys -t "$SESSION:shell" "$SRC; export ROS_SUPER_CLIENT=true" C-m
-tmux send-keys -t "$SESSION:shell" "ros2 run ur_app_demo waypoints"
+# 4. Shell (first window) with the waypoints command pre-typed (not executed)
+tmux send-keys -t "$SESSION:shell" "ros2 run ur_app_demo waypoints --ros-args -p robot_ip:=$ROBOT_IP $FORCE_ARGS"
 
 tmux select-window -t "$SESSION:shell"
 tmux attach -t "$SESSION"

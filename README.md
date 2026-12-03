@@ -1,51 +1,57 @@
-# UR5e Motion Planning (ROS 2 Jazzy + MoveIt 2)
+# UR5e Motion over RTDE (ROS 2 Jazzy + ur_rtde)
 
-Move a Universal Robots UR5e through a list of positions using MoveIt 2 and the
-[pymoveit2](https://github.com/AndrejOrsula/pymoveit2) Python interface.
+Move a Universal Robots UR5e through a list of positions using
+[ur_rtde](https://sdurobotics.gitlab.io/ur_rtde/), and stop it when a force
+sensor on an Arduino crosses a threshold. ROS 2 is used around the robot: the
+Arduino bridge, the force topic and RViz.
 
-The robot runs on the UR driver's **mock hardware**, so you don't need a real robot
-or Gazebo. Mock hardware simulates joint states and trajectory execution, but not
-physics (no gravity, contact or collisions with the world).
+The robot is commanded directly over RTDE with UR's own `moveJ` / `moveL`.
+There is no MoveIt and no `ur_robot_driver`, so there is also **no collision
+checking**: check every path yourself before running it.
 
 | | |
 |---|---|
 | OS | Ubuntu 24.04 |
 | ROS 2 | Jazzy |
-| Robot | UR5e (mock hardware) |
-| Planning | MoveIt 2 via pymoveit2 |
+| Robot | UR5e (URSim in docker, or the real robot) |
+| Motion | ur_rtde |
 | Package | `ur_app_demo` (Python) |
+
+> Only one program may control the robot. Don't run `ur_robot_driver`
+> (External Control) at the same time as `waypoints` or `rtde_demo`.
 
 ---
 
 ## Quick start
 
-Do the one-time [setup](#setup) first. Then open three terminals:
+Do the one-time [setup](#setup) first. Then:
 
-**Terminal 1: robot driver (mock hardware)**
 ```bash
-source /opt/ros/jazzy/setup.bash
-ros2 launch ur_robot_driver ur_control.launch.py \
-    ur_type:=ur5e robot_ip:=yyy.yyy.yyy.yyy use_mock_hardware:=true launch_rviz:=false
+./start_env.sh ursim --build
 ```
 
-**Terminal 2: MoveIt (opens RViz)**
+This opens a tmux session with URSim, RViz, the Arduino bridge and a shell with
+the waypoints command already typed. Use `--no-arduino` to run without the
+force sensor, and `./start_env.sh real` with `ROBOT_IP=<ip>` for the real robot.
+
+In URSim, open the pendant at <http://localhost:6080/vnc.html>, power the robot
+on and release the brakes, then press Enter in the `shell` window.
+
+### By hand
+
+Every terminal is ready to use once the [shell setup](#5-shell-setup) is done.
+
+**Terminal 1: Arduino bridge** (skip without a sensor)
 ```bash
-source /opt/ros/jazzy/setup.bash
-ros2 launch ur_moveit_config ur_moveit.launch.py ur_type:=ur5e
+ros2 launch ur_app_demo arduino_bridge.launch.py port:=/dev/ttyACM0
 ```
 
-**Terminal 3: move through the waypoints**
+**Terminal 2: waypoints + RViz**
 ```bash
-colcon build --packages-select ur_app_demo
-source install/setup.bash
+ros2 launch ur_app_demo waypoints.launch.py robot_ip:=127.0.0.1 threshold:=512
+# without a force sensor:
+ros2 launch ur_app_demo waypoints.launch.py robot_ip:=127.0.0.1 force_stop:=false
 ```
-```bash
-source /opt/ros/jazzy/setup.bash
-source ~/robotics_project/install/setup.bash
-ros2 run ur_app_demo waypoints
-```
-
-The robot in RViz should visit each waypoint in order.
 
 ---
 
@@ -67,22 +73,27 @@ Each waypoint uses **one** of two formats:
 
 | Key | Format | Units |
 |---|---|---|
-| `"pose"` | `[x, y, z, roll, pitch, yaw]` of `tool0`, relative to `base_link` | metres, degrees |
+| `"pose"` | `[x, y, z, roll, pitch, yaw]` of the TCP, relative to `base_link` | metres, degrees |
 | `"joints"` | `[base, shoulder, elbow, wrist1, wrist2, wrist3]` | degrees |
 
-Add `"linear": True` to a pose waypoint to move in a straight line instead of a
-free path. `"name"` is only used in the log output.
+Poses use the ROS `base_link` frame (as in RViz), not the `base` frame shown on
+the teach pendant: x and y have the opposite sign there. The TCP is the one set
+on the robot; with a zero TCP offset it is `tool0`.
+
+A pose waypoint moves in joint space (`moveJ_IK`). Add `"linear": True` to move
+the tool in a straight line (`moveL`). `"name"` is only used in the log output.
+All waypoints are checked for reachability before the robot moves.
 
 Settings below the list:
 
 | Setting | Meaning |
 |---|---|
-| `SPEED`, `ACCELERATION` | 0.0 to 1.0, fraction of the robot's maximum |
+| `SPEED_J`, `ACC_J` | Joint moves, rad/s and rad/s² |
+| `SPEED_L`, `ACC_L` | Linear moves, m/s and m/s² |
+| `DECEL_J`, `DECEL_L` | Braking when the force stop hits |
 | `PAUSE_SECONDS` | Pause at each waypoint |
 
-If a waypoint can't be reached, the robot stops there and the rest is skipped.
-
-After editing, rebuild:
+After editing, rebuild (not needed with `colcon build --symlink-install`):
 ```bash
 cd ~/robotics_project
 colcon build --packages-select ur_app_demo
@@ -90,6 +101,36 @@ source install/setup.bash
 ```
 
 > Tip: `roll=180, pitch=0, yaw=0` points the tool straight down.
+
+## Force stop
+
+`waypoints` listens on `/arduino_force` (`std_msgs/Int32`, force magnitude in mN from [the Arduino sketch](arduino/force_sensor/force_sensor.ino)). ROS parameters:
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `robot_ip` | `192.168.1.254` | Robot or URSim address |
+| `force_stop` | `true` | `false` runs without the sensor |
+| `threshold` | none | Stop at this value or above (required when `force_stop` is on) |
+| `hysteresis` | `50` | Value must drop below `threshold - hysteresis` to resume |
+| `resume_delay` | `1.0` | Seconds the value must stay low before resuming |
+| `stale_s` | `0.5` | Stop if no sensor message arrives for this long |
+
+To compare the corrected force with the raw gauge reading (`start_env.sh` opens
+this in the `plot` window):
+```bash
+ros2 run rqt_plot rqt_plot /arduino_force/data /arduino_force_raw/data
+```
+
+After a stop the robot continues to the same waypoint. A protective stop,
+emergency stop or lost connection ends the run; restart the node afterwards.
+
+## Other executables
+
+| Executable | What it does |
+|---|---|
+| `rtde_demo <ip>` | Small smoke test without ROS: nudge base, 5 cm up and back |
+| `rtde_joint_states` | Publishes `/joint_states` from RTDE (used by `view_rtde.launch.py`) |
+| `arduino_bridge` | Serial ⇄ ROS: `/arduino_force` (corrected) and `/arduino_force_raw` out, `/gripper_cmd` in |
 
 ---
 
@@ -106,34 +147,67 @@ echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
 ```bash
 sudo apt update
 sudo apt install \
-    ros-jazzy-ur \
-    ros-jazzy-ur-moveit-config \
-    ros-jazzy-moveit \
-    ros-jazzy-pymoveit2 \
-    ros-jazzy-ros2-control \
-    ros-jazzy-ros2-controllers \
+    ros-jazzy-ur-description \
+    ros-jazzy-xacro \
+    ros-jazzy-robot-state-publisher \
+    ros-jazzy-rviz2 \
+    ros-jazzy-rmw-cyclonedds-cpp \
+    python3-scipy \
+    python3-serial \
+    python3-pip \
     python3-colcon-common-extensions \
-    python3-rosdep
+    python3-rosdep \
+    tmux
 ```
-If `ros-jazzy-pymoveit2` isn't found, clone
-[pymoveit2](https://github.com/AndrejOrsula/pymoveit2) into `src/` and build it
-with the workspace.
 
-### 3. Clone and build
+ur_rtde has no apt/rosdep package for Python, so install it with pip into the
+system Python that ROS uses:
+```bash
+pip install --user --break-system-packages ur_rtde
+```
+
+### 3. URSim (simulator)
+```bash
+docker run -d --name ursim --net=host universalrobots/ursim_e-series
+```
+After that, `docker start ursim` (or `start_env.sh`) starts it again.
+
+### 4. Clone and build
 ```bash
 git clone https://github.com/Gabriel-Kappelgaard/robotics_project.git ~/robotics_project
 cd ~/robotics_project
-```
-```bash
-sudo rosdep init   # only the first time on this machine
-rosdep update
 rosdep install --from-paths src --ignore-src -r -y
+colcon build
 ```
 
-Optional, to source the workspace in every new terminal:
+### 5. Shell setup
+
+Add the workspace and the DDS settings to `~/.bashrc`, so every new terminal
+(including the tmux windows from `start_env.sh`) has them:
 ```bash
-echo "source ~/robotics_project/install/setup.bash" >> ~/.bashrc
+cat >> ~/.bashrc <<'EOF'
+source ~/robotics_project/install/setup.bash
+export RMW_IMPLEMENTATION=rmw_cyclonedds_cpp
+export CYCLONEDDS_URI=file://$HOME/robotics_project/cyclonedds.xml
+EOF
 ```
+Then open a new terminal.
+
+| Line | Why |
+|---|---|
+| `source .../install/setup.bash` | Adds this workspace's packages (`ur_app_demo`, ...) on top of ROS |
+| `RMW_IMPLEMENTATION` | Every node uses Cyclone DDS |
+| `CYCLONEDDS_URI` | Uses [`cyclonedds.xml`](cyclonedds.xml), which keeps discovery on this machine (loopback) |
+
+Without the last two, nodes in different terminals can't see each other's
+topics. If `ros2 topic list` misses topics that `ros2 topic list --no-daemon`
+shows, run `ros2 daemon stop` once.
+
+### Real robot
+
+On the pendant, enable **Remote Control** (Settings → System → Remote Control)
+and switch the robot to remote mode, otherwise ur_rtde can't upload its control
+script.
 
 ---
 
@@ -141,66 +215,44 @@ echo "source ~/robotics_project/install/setup.bash" >> ~/.bashrc
 
 ```text
 robotics_project/
+├── start_env.sh                        # tmux: URSim, RViz, bridge, shell
+├── cyclonedds.xml                      # Cyclone DDS: loopback-only discovery
 └── src/
     ├── ur_app_bringup/                 # (empty CMake package, for later bringup files)
     └── ur_app_control/
         └── ur_app_demo_py/             # ROS package "ur_app_demo"
-            ├── setup.py                # registers the executables below
+            ├── setup.py                # registers the executables
             ├── package.xml
             ├── launch/
-            │   └── waypoints.launch.py
+            │   ├── waypoints.launch.py
+            │   ├── view_rtde.launch.py
+            │   └── arduino_bridge.launch.py
             └── ur_app_demo/
-                └── waypoints.py        # move through a list of poses (edit here)
+                ├── waypoints.py        # move through a list of poses (edit here)
+                ├── rtde_demo.py
+                ├── rtde_joint_states.py
+                └── arduino_bridge.py
 ```
 
 To add another script, put it in `ur_app_demo/` with a `main()` function and add a
 line to `console_scripts` in `setup.py`.
 
----
-
-## Robot configuration
-
-These values are used by the script and match the standard `ur_moveit_config`:
-
-| | |
-|---|---|
-| Planning group | `ur_manipulator` |
-| Base frame | `base_link` |
-| End effector | `tool0` |
-| Joints | `shoulder_pan_joint`, `shoulder_lift_joint`, `elbow_joint`, `wrist_1_joint`, `wrist_2_joint`, `wrist_3_joint` |
-
----
-
-## Checking that everything runs
-
-```bash
-ros2 node list                 # driver and move_group should be listed
-ros2 topic echo /joint_states  # six joint positions
-ros2 control list_controllers  # joint_state_broadcaster + a trajectory controller "active"
-```
-
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| "Joint states are not available yet" | Start Terminal 1 first and check `use_mock_hardware:=true`. Check `ros2 topic echo /joint_states`. |
-| Plans but doesn't move | Run `ros2 control list_controllers` and check the trajectory controller is active. |
-| A waypoint fails | The pose may be out of reach or in collision. Try a point closer to the base or change the orientation. |
+| `No module named rtde_control` | Install ur_rtde (Setup step 2). |
+| Pendant says "no controller" / can't power on | URSim's controller exits if ports 30001-30004 are taken. On WSL with mirrored networking, Windows programs (e.g. PyCharm) can hold them. `start_env.sh` checks this and names the program; close it and run the script again. |
+| Connection refused / timeout | Check `robot_ip`, that URSim is running, and (real robot) Remote Control mode. |
+| `waypoint ... is not reachable` | The pose is out of reach or outside the safety limits. Move it closer to the base or change the orientation. |
+| `FAULT: ... control script not running` | Robot not powered on / brakes not released, or a protective stop. Clear it on the pendant and restart the node. |
+| Waits forever at start | `force_stop` is on and no `/arduino_force` value below `threshold - hysteresis` has arrived. Check the bridge or use `force_stop:=false`. |
+| Nodes don't see each other's topics | Every terminal needs the same `RMW_IMPLEMENTATION` and `CYCLONEDDS_URI` (see [Shell setup](#5-shell-setup)). Then `ros2 daemon stop`. |
 | `No executable found` | Rebuild and `source install/setup.bash`. Check `ros2 pkg executables ur_app_demo`. |
-| `No module named pymoveit2` | Install it (see Setup step 2). |
-| Two RViz windows | Keep `launch_rviz:=false` in Terminal 1. |
-
----
-
-## Ideas for later
-
-- Pilz industrial planners (PTP / LIN / CIRC)
-- Gazebo for physics simulation
-- Running on a real UR5e (`robot_ip:=...` and `use_mock_hardware:=false`)
 
 ## References
 
+- [ur_rtde docs](https://sdurobotics.gitlab.io/ur_rtde/)
+- [URSim docker image](https://hub.docker.com/r/universalrobots/ursim_e-series)
 - [ROS 2 Jazzy docs](https://docs.ros.org/en/jazzy/)
-- [Universal Robots ROS 2 Driver](https://github.com/UniversalRobots/Universal_Robots_ROS2_Driver)
-- [MoveIt 2 docs](https://moveit.picknik.ai/main/index.html)
-- [pymoveit2](https://github.com/AndrejOrsula/pymoveit2)
+- [ur_description](https://github.com/UniversalRobots/Universal_Robots_ROS2_Description)
