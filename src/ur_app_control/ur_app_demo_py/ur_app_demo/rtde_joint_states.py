@@ -15,7 +15,7 @@ RETRY_S = 2.0   # pause between reconnect attempts
 class RtdeJointStates(Node):
     def __init__(self):
         super().__init__('rtde_joint_states')
-        self.declare_parameter('robot_ip', '127.0.0.1')
+        self.declare_parameter('robot_ip', '192.168.1.254')
         self._ip = self.get_parameter('robot_ip').value
         self._rtde = None
         self._last_rt = None

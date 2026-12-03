@@ -17,7 +17,7 @@ def generate_launch_description():
         ' name:=ur ur_type:=ur5e']), value_type=str)
 
     return LaunchDescription([
-        DeclareLaunchArgument('robot_ip', default_value='127.0.0.1'),
+        DeclareLaunchArgument('robot_ip', default_value='192.168.1.254'),
         Node(package='ur_app_demo', executable='rtde_joint_states',
              parameters=[{'robot_ip': robot_ip}]),
         Node(package='robot_state_publisher', executable='robot_state_publisher',
