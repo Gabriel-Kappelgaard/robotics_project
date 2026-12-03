@@ -12,8 +12,9 @@
   for it only the change from the tare pose is subtracted.
 
   Commands in (from arduino_bridge, /gripper_cmd):
-      G1   gripper is holding the rod
-      G0   gripper is empty
+      G1   close the gripper (it now holds the rod)
+      G0   open the gripper (it is now empty)
+  Both move the gripper servo and switch the mass used for the correction.
 
   The BNO055 z axis must be aligned with the strain gauge axis.
 */
@@ -21,10 +22,16 @@
 #include <Adafruit_Sensor.h>
 #include <Adafruit_BNO055.h>
 #include <HX711.h>
+#include <Servo.h>
 
 #define BNO_ADDR   0x28
 #define HX711_DOUT 2
 #define HX711_SCK  3
+#define GRIPPER_PIN 9   // servo signal. TODO check wiring
+
+// TODO assumed: the gripper is a hobby servo. Set the angles on the gripper.
+const int GRIPPER_OPEN_DEG  = 90;
+const int GRIPPER_CLOSE_DEG = 10;
 
 const float F_CAL_FACTOR = 20934.0f;  // raw counts per newton
 const float GRIPPER_MASS = 0.5f;      // kg below the gauge at tare. TODO measure, assumed for now
@@ -33,6 +40,7 @@ const float ROD_MASS     = 0.0f;      // kg. TODO measure
 float m = GRIPPER_MASS;  // kg currently below the gauge
 
 HX711 strain_gauge;
+Servo gripper;
 Adafruit_BNO055 bno(55, BNO_ADDR, &Wire);
 float acc_tare;  // axial acceleration at tare, m/s^2
 
@@ -46,20 +54,23 @@ float getAxialAcceleration() {
   return gravity + motion;
 }
 
-void setWeight(bool has_rod) {
-  m = GRIPPER_MASS + (has_rod ? ROD_MASS : 0.0f);
+void setGripper(bool close) {
+  gripper.write(close ? GRIPPER_CLOSE_DEG : GRIPPER_OPEN_DEG);
+  m = GRIPPER_MASS + (close ? ROD_MASS : 0.0f);
 }
 
 // Handles "G<0|1>" lines from the bridge; other characters are skipped.
 void readCommands() {
   while (Serial.available()) {
-    if (Serial.read() == 'G') setWeight(Serial.parseInt() != 0);
+    if (Serial.read() == 'G') setGripper(Serial.parseInt() != 0);
   }
 }
 
 void setup() {
   Serial.begin(115200);
   Serial.setTimeout(10);  // parseInt never stalls the loop for long
+  gripper.attach(GRIPPER_PIN);
+  gripper.write(GRIPPER_OPEN_DEG);
 
   if (!bno.begin(OPERATION_MODE_IMUPLUS)) {  // accel + gyro fusion
     Serial.println("BNO055 not found");

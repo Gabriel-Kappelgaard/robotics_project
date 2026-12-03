@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""
+Pick and place with the UR5e.
+
+Run (from ~/robotics_project, with arduino_bridge running):
+    python3 main.py
+
+Edit the settings and the STEPS list below and run again; no rebuild needed.
+Each step is done in order, top to bottom. Kinds of steps:
+
+    {"name": "...", "joints": [base, shoulder, elbow, wrist1, wrist2, wrist3]}
+        move to joint angles, in degrees
+    {"name": "...", "pose": [x, y, z, roll, pitch, yaw]}
+        move the tool to a position (metres) and orientation (degrees),
+        in the ROS base_link frame as shown in RViz
+    {"name": "...", "pose": [...], "linear": True}
+        same, but in a straight line (use this to go down and up)
+    {"name": "...", "gripper": "close"}   or   "open"
+    {"name": "...", "pause": 2.0}
+        wait, in seconds
+
+A move can also have "speed" to override the speed below for that one step,
+e.g. {"name": "down", "pose": PICK, "linear": True, "speed": 0.03}.
+
+The robot stops when the force sensor reads THRESHOLD or more and continues
+to the same step when the force is low again.
+There is NO collision checking: check every path before running it.
+"""
+import sys
+from pathlib import Path
+
+# Use the waypoints code straight from src/, so edits there need no rebuild.
+sys.path.insert(0, str(Path(__file__).parent / "src/ur_app_control/ur_app_demo_py"))
+from ur_app_demo.waypoints import run  # noqa: E402
+
+
+# ---------------------------------------------------------------------------
+# SETTINGS
+# ---------------------------------------------------------------------------
+ROBOT_IP = "127.0.0.1"     # URSim: 127.0.0.1, real robot: its IP address
+FORCE_STOP = True          # False: run without the force sensor (URSim)
+THRESHOLD = 512            # mN, stop at this force or above
+
+JOINT_SPEED = 0.5          # rad/s     moves without "linear"
+JOINT_ACC = 0.5            # rad/s^2
+LINEAR_SPEED = 0.10        # m/s       straight-line moves
+LINEAR_ACC = 0.20          # m/s^2
+PAUSE_AFTER_MOVE = 0.5     # s, short stop after every move
+GRIPPER_TIME = 1.0         # s, wait for the gripper to open or close
+
+# ---------------------------------------------------------------------------
+# POSITIONS   [x, y, z, roll, pitch, yaw]   metres, degrees
+# roll=180, pitch=0, yaw=0 points the tool straight down.
+# TODO: placeholders, teach the real pick and place positions.
+# ---------------------------------------------------------------------------
+HOME = [0, -90, 90, -90, -90, 0]            # joint angles, degrees
+
+ABOVE_PICK = [0.40, 0.20, 0.35, 180, 0, 0]
+PICK = [0.40, 0.20, 0.25, 180, 0, 0]
+
+ABOVE_PLACE = [0.40, -0.20, 0.35, 180, 0, 0]
+PLACE = [0.40, -0.20, 0.25, 180, 0, 0]
+
+# ---------------------------------------------------------------------------
+# STEPS
+# ---------------------------------------------------------------------------
+STEPS = [
+    {"name": "open gripper",   "gripper": "open"},
+    {"name": "above pick",     "pose": ABOVE_PICK},
+    {"name": "down to pick",   "pose": PICK, "linear": True},
+    {"name": "grab the rod",   "gripper": "close"},
+    {"name": "up from pick",   "pose": ABOVE_PICK, "linear": True},
+    {"name": "above place",    "pose": ABOVE_PLACE},
+    {"name": "down to place",  "pose": PLACE, "linear": True},
+    {"name": "release the rod", "gripper": "open"},
+    {"name": "up from place",  "pose": ABOVE_PLACE, "linear": True},
+    {"name": "home",           "joints": HOME},
+]
+# ---------------------------------------------------------------------------
+
+
+if __name__ == "__main__":
+    run(STEPS,
+        robot_ip=ROBOT_IP, force_stop=FORCE_STOP, threshold=THRESHOLD,
+        speed_j=JOINT_SPEED, acc_j=JOINT_ACC,
+        speed_l=LINEAR_SPEED, acc_l=LINEAR_ACC,
+        pause_s=PAUSE_AFTER_MOVE, gripper_s=GRIPPER_TIME)
