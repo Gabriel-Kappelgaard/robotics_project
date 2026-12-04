@@ -49,6 +49,9 @@ the next x/z offset of a square spiral around the nominal position
 (`search_step_mm` apart, up to +-`search_max_mm`). After `SETTLE_SECONDS`, if
 the force has dropped (clear of what it hit) it pushes on, else it tries the
 next offset. No offset left: FAULT. "speed" sets the push speed (m/s).
+A contact at least `search_reset_mm` further along y than the one that started
+the current search (it got further into the hole) starts a new search, centred
+on the x/z it got there with.
 A force stop (`threshold`) during an insert backs off BACKOFF_M along y, and
 the search goes on with the next offset once the force is low.
 
@@ -114,6 +117,7 @@ DEFAULT_PARAMS = {
     "contact_threshold": -1,   # mN, required when a step has "insert": True
     "search_step_mm": 1.0,     # x/z distance between search offsets
     "search_max_mm": 2.0,      # search up to this far from the nominal x/z
+    "search_reset_mm": 1.0,    # this much further in: new search from there
 }
 
 # RTDE safety_mode values that mean "the robot may move": NORMAL, REDUCED.
@@ -228,6 +232,8 @@ class WaypointMove(Node):
         # WAIT, MOVING, PAUSE, DONE, FAULT; insert steps: PUSH, SHIFT, SETTLE
         self.state = "WAIT"
         self.search = None      # insert step: index of the current offset
+        self.center = (0.0, 0.0)  # insert step: x/z the spiral is around
+        self.contact_y = None   # insert step: y of the contact that began it
         self.t_pause_end = 0.0
         self.force = None
         self.t_force = 0.0
@@ -388,6 +394,29 @@ class WaypointMove(Node):
         goal_y = self.waypoints[self.idx]["goal"][1]
         return self.push_dir * (self._tcp_base_link()[1] - goal_y) >= 0
 
+    def _offset(self):
+        """x/z offset from the goal of the current search point."""
+        dx, dz = self.offsets[self.search]
+        return self.center[0] + dx, self.center[1] + dz
+
+    def _on_contact(self):
+        """Contact while pushing: a new search if it got further in, then
+        the next offset."""
+        self.rc.speedStop(DECEL_L)
+        y = self._tcp_base_link()[1]
+        reset = self.p["search_reset_mm"] / 1000
+        if (self.contact_y is None
+                or self.push_dir * (y - self.contact_y) >= reset):
+            if self.contact_y is not None:
+                self.center = self._offset()
+                self.get_logger().info(
+                    "further into the hole: new search around "
+                    f"x={self.center[0] * 1000:+.1f} "
+                    f"z={self.center[1] * 1000:+.1f} mm")
+            self.search = 0
+            self.contact_y = y
+        self._next_offset()
+
     def _next_offset(self):
         """Slide (x/z only, same y and orientation) to the next search offset."""
         wp = self.waypoints[self.idx]
@@ -396,7 +425,7 @@ class WaypointMove(Node):
             self._fault(f'{wp["name"]}: no opening within '
                         f'+-{self.p["search_max_mm"]} mm')
             return
-        dx, dz = self.offsets[self.search]
+        dx, dz = self._offset()
         gx, _, gz = wp["goal"]
         y = self._tcp_base_link()[1]
         target = [-(gx + dx), -y, gz + dz, *wp["pose"][3:]]   # UR base
@@ -443,8 +472,7 @@ class WaypointMove(Node):
             self._force_stop("force over threshold")
         elif (self.use_force and self.state == "PUSH"
                 and size >= self.p["contact_threshold"]):
-            self.rc.speedStop(DECEL_L)
-            self._next_offset()
+            self._on_contact()
 
     def _tick(self):
         if self.state in ("DONE", "FAULT"):
@@ -490,6 +518,7 @@ class WaypointMove(Node):
             if time.monotonic() >= self.t_pause_end:
                 self.idx += 1
                 self.search = None
+                self.center, self.contact_y = (0.0, 0.0), None
                 if self.idx >= len(self.waypoints):
                     self.state = "DONE"
                     self.get_logger().info("all steps completed")
