@@ -29,9 +29,9 @@
 #define HX711_SCK  3
 #define GRIPPER_PIN 9   // servo signal. TODO check wiring
 
-// TODO assumed: the gripper is a hobby servo. Set the angles on the gripper.
-const int GRIPPER_OPEN_DEG  = 90;
-const int GRIPPER_CLOSE_DEG = 10;
+// Hobby servo; angles found with gripper_test.ino.
+const int GRIPPER_OPEN_DEG  = 50;
+const int GRIPPER_CLOSE_DEG = 110;
 
 const float F_CAL_FACTOR = 20934.0f;  // raw counts per newton
 const float GRIPPER_MASS = 0.5f;      // kg below the gauge at tare. TODO measure, assumed for now

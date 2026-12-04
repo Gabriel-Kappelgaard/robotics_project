@@ -22,6 +22,9 @@ Each step is done in order, top to bottom. Kinds of steps:
 A move can also have "speed" to override the speed below for that one step,
 e.g. {"name": "down", "pose": PICK, "linear": True, "speed": 0.03}.
 
+A straight-line move with "wiggle": True stops when the force reaches
+WIGGLE_THRESHOLD, twists the tool back and forth (wrist 3) and continues.
+
 The robot stops when the force sensor reads THRESHOLD or more and continues
 to the same step when the force is low again.
 There is NO collision checking: check every path before running it.
@@ -39,11 +42,15 @@ from ur_app_demo.waypoints import run  # noqa: E402
 # ---------------------------------------------------------------------------
 ROBOT_IP = "192.168.1.254" # URSim: 127.0.0.1, real robot: its IP address "192.168.1.254"
 FORCE_STOP = True          # False: run without the force sensor (URSim)
-THRESHOLD = 512            # mN, stop at this force or above
+THRESHOLD = 500            # mN, stop at this force or above
+WIGGLE_THRESHOLD = 200     # mN, wiggle at this force (must be below THRESHOLD)
+WIGGLE_ANGLE = 0.1         # degrees each way
+WIGGLE_CYCLES = 3          # back-and-forth twists per wiggle
+WIGGLE_MAX = 5             # wiggles per step, then only the force stop
 
 JOINT_SPEED = 0.5          # rad/s     moves without "linear"
 JOINT_ACC = 0.5            # rad/s^2
-LINEAR_SPEED = 0.10        # m/s       straight-line moves
+LINEAR_SPEED = 0.03        # m/s       straight-line moves
 LINEAR_ACC = 0.20          # m/s^2
 PAUSE_AFTER_MOVE = 0.5     # s, short stop after every move
 GRIPPER_TIME = 1.0         # s, wait for the gripper to open or close
@@ -58,8 +65,8 @@ HOME = [-0.314, 0.325, 0.18, -180, 0, 0.0]            # joint angles, degrees
 ABOVE_PICK = [-0.314, 0.325, 0.18, -180, 0, 0.0]
 PICK = [-0.314, 0.325, 0.144, -180, 0, 0.0]
 
-ALIGN_HOLE = [-0.369, 0.263, 0.178, -180.0, -0.0, 90.0]
-INSERTED_IN_HOLE = [-0.369, 0.043, 0.178, -180.0, -0.0, 90.0]
+ALIGN_HOLE = [-0.367, 0.263, 0.176, -180.0, -0.0, 90.0]
+INSERTED_IN_HOLE = [-0.367, 0.043, 0.176, -180.0, -0.0, 90.0]
 
 ABOVE_HOLE = [-0.369, 0.043, 0.241, -180.0, -0.0, 90.0]
 
@@ -67,15 +74,15 @@ ABOVE_HOLE = [-0.369, 0.043, 0.241, -180.0, -0.0, 90.0]
 # STEPS
 # ---------------------------------------------------------------------------
 STEPS = [
-    #{"name": "open gripper",   "gripper": "open"},
+    {"name": "open gripper",   "gripper": "open"},
     {"name": "above pick",     "pose": ABOVE_PICK},
     {"name": "down to pick",   "pose": PICK, "linear": True},
-    #{"name": "grab the rod",   "gripper": "close"},
+    {"name": "grab the rod",   "gripper": "close"},
     {"name": "up from pick",   "pose": ABOVE_PICK, "linear": True},
 
     {"name": "above place",    "pose": ALIGN_HOLE},
-    {"name": "down to place",  "pose": INSERTED_IN_HOLE, "linear": True},
-    #{"name": "release the rod", "gripper": "open"},
+    {"name": "down to place",  "pose": INSERTED_IN_HOLE, "linear": True, "wiggle": True, "speed": 0.005},
+    {"name": "release the rod", "gripper": "open"},
     {"name": "up from place",  "pose": ABOVE_HOLE, "linear": True},
     {"name": "home",           "pose": HOME},
 ]
@@ -87,4 +94,6 @@ if __name__ == "__main__":
         robot_ip=ROBOT_IP, force_stop=FORCE_STOP, threshold=THRESHOLD,
         speed_j=JOINT_SPEED, acc_j=JOINT_ACC,
         speed_l=LINEAR_SPEED, acc_l=LINEAR_ACC,
-        pause_s=PAUSE_AFTER_MOVE, gripper_s=GRIPPER_TIME)
+        pause_s=PAUSE_AFTER_MOVE, gripper_s=GRIPPER_TIME,
+        wiggle_threshold=WIGGLE_THRESHOLD, wiggle_angle=WIGGLE_ANGLE,
+        wiggle_cycles=WIGGLE_CYCLES, wiggle_max=WIGGLE_MAX)
