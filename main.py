@@ -15,6 +15,11 @@ Each step is done in order, top to bottom. Kinds of steps:
         in the ROS base_link frame as shown in RViz
     {"name": "...", "pose": [...], "linear": True}
         same, but in a straight line (use this to go down and up)
+    {"name": "...", "pose": [...], "insert": True}
+        push straight along y (speed command) until the pose's y is reached;
+        on contact (CONTACT_THRESHOLD) slide in x/z, SEARCH_STEP_MM at a time
+        in a spiral around the pose's x/z (up to SEARCH_MAX_MM), and push on
+        once clear of what it hit
     {"name": "...", "gripper": "close"}   or   "open"
     {"name": "...", "tare": True}
         zero the force sensor; do it whenever the load on it changes (rod
@@ -27,8 +32,6 @@ e.g. {"name": "down", "pose": PICK, "linear": True, "speed": 0.03}, and
 "force_stop": False to ignore the force for that move (lifting the rod: its
 weight comes on the sensor before the next tare).
 
-A straight-line move with "wiggle": True stops when the force reaches
-WIGGLE_THRESHOLD, twists the tool back and forth (wrist 3) and continues.
 
 The robot stops when the force sensor reads THRESHOLD or more and continues
 to the same step when the force is low again.
@@ -48,10 +51,9 @@ from ur_app_demo.waypoints import run  # noqa: E402
 ROBOT_IP = "192.168.1.254" # URSim: 127.0.0.1, real robot: its IP address "192.168.1.254"
 FORCE_STOP = True          # False: run without the force sensor (URSim)
 THRESHOLD = 500            # mN, stop at this force or above
-WIGGLE_THRESHOLD = 200     # mN, wiggle at this force (must be below THRESHOLD)
-WIGGLE_ANGLE = 0.1         # degrees each way
-WIGGLE_CYCLES = 3          # back-and-forth twists per wiggle
-WIGGLE_MAX = 5             # wiggles per step, then only the force stop
+CONTACT_THRESHOLD = 200    # mN, insert: contact, search (must be below THRESHOLD)
+SEARCH_STEP_MM = 1.0       # insert: x/z step between search offsets
+SEARCH_MAX_MM = 2.0        # insert: search up to this far from the hole's x/z
 
 JOINT_SPEED = 0.5          # rad/s     moves without "linear"
 JOINT_ACC = 0.5            # rad/s^2
@@ -87,7 +89,7 @@ STEPS = [
     {"name": "zero with rod",  "tare": True},
 
     {"name": "above place",    "pose": ALIGN_HOLE},
-    {"name": "down to place",  "pose": INSERTED_IN_HOLE, "linear": True, "wiggle": True, "speed": 0.005},
+    {"name": "insert",         "pose": INSERTED_IN_HOLE, "insert": True, "speed": 0.005},
     {"name": "release the rod", "gripper": "open"},
     {"name": "zero empty",     "tare": True},
     {"name": "up from place",  "pose": ABOVE_HOLE, "linear": True},
@@ -102,5 +104,5 @@ if __name__ == "__main__":
         speed_j=JOINT_SPEED, acc_j=JOINT_ACC,
         speed_l=LINEAR_SPEED, acc_l=LINEAR_ACC,
         pause_s=PAUSE_AFTER_MOVE, gripper_s=GRIPPER_TIME,
-        wiggle_threshold=WIGGLE_THRESHOLD, wiggle_angle=WIGGLE_ANGLE,
-        wiggle_cycles=WIGGLE_CYCLES, wiggle_max=WIGGLE_MAX)
+        contact_threshold=CONTACT_THRESHOLD,
+        search_step_mm=SEARCH_STEP_MM, search_max_mm=SEARCH_MAX_MM)

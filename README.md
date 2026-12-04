@@ -115,12 +115,17 @@ STEPS = [
 
 A move can add `"speed"` to override the speed for that step, and `"force_stop": False` to ignore the force thresholds for that move only (used on "up from pick": the rod's weight comes on the sensor before the next tare; a dead sensor still stops it).
 
-**Wiggle** (for inserting the rod): a straight-line move with `"wiggle": True`
-stops when the force reaches `WIGGLE_THRESHOLD` (below `THRESHOLD`), twists
-the tool back and forth about its own axis (wrist 3, ±`WIGGLE_ANGLE`,
-`WIGGLE_CYCLES` times), and continues the same move. After `WIGGLE_MAX`
-wiggles in one step only the normal force stop applies. ROS parameters:
-`wiggle_threshold`, `wiggle_angle`, `wiggle_cycles`, `wiggle_max`. The force stop
+**Insert** (for the rod): a `"pose"` step with `"insert": True` pushes the
+tool straight along y with a speed command (`speedL`, orientation unchanged)
+until it reaches the pose's y; the pose's x and z are where the hole should
+be. When the force reaches `CONTACT_THRESHOLD` (below `THRESHOLD`) it stops
+and slides in x/z to the next offset of a square spiral around that x/z,
+`SEARCH_STEP_MM` apart, up to ±`SEARCH_MAX_MM`. If the force has dropped
+after the slide (clear of what it hit) it pushes on, otherwise it tries the
+next offset; with no offset left the run stops with a FAULT. A force stop
+during an insert backs off 1 mm along y and the search goes on once the force
+is low. `"speed"` sets the push speed. ROS parameters: `contact_threshold`,
+`search_step_mm`, `search_max_mm`. The force stop
 works as in [Force stop](#force-stop). With the force stop on, a gripper step
 waits until `arduino_bridge` is running. `--ros-args -p name:=value` still
 overrides any setting, e.g. `python3 main.py --ros-args -p threshold:=600`.

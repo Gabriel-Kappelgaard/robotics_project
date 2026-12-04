@@ -41,11 +41,16 @@ override the default speed for that step, and "force_stop": False to ignore
 the force thresholds for that move only (e.g. lifting the rod, whose weight
 comes on the sensor before it is tared; a dead sensor still stops it).
 
-Wiggle: a linear move with "wiggle": True (e.g. inserting the rod) stops when
-the force reaches `wiggle_threshold` (below `threshold`), twists the tool
-back and forth about its own axis (wrist 3, +-`wiggle_angle` degrees,
-`wiggle_cycles` times), then continues the same move. At most `wiggle_max`
-wiggles per step; after that only the normal force stop applies.
+Insert: a "pose" step with "insert": True pushes the tool straight along y
+(base_link) with a speed command until it reaches the pose's y, keeping its
+orientation; the pose's x and z are the nominal hole position. When the
+force reaches `contact_threshold` (below `threshold`) it stops and slides to
+the next x/z offset of a square spiral around the nominal position
+(`search_step_mm` apart, up to +-`search_max_mm`). After `SETTLE_SECONDS`, if
+the force has dropped (clear of what it hit) it pushes on, else it tries the
+next offset. No offset left: FAULT. "speed" sets the push speed (m/s).
+A force stop (`threshold`) during an insert backs off BACKOFF_M along y, and
+the search goes on with the next offset once the force is low.
 
 The TCP is whatever is configured on the robot; with a zero TCP offset (the
 URSim default) it is tool0.
@@ -83,7 +88,9 @@ DECEL_J, DECEL_L = 2.0, 2.0    # rad/s^2, m/s^2   used when the force stop hits
 PAUSE_SECONDS = 0.5            # pause at each waypoint
 GRIPPER_SECONDS = 1.0          # wait after a gripper step for it to open/close
 TARE_SECONDS = 2.0             # wait after a tare step (the Arduino needs ~1 s)
-WIGGLE_SPEED, WIGGLE_ACC = 1.0, 2.0   # rad/s, rad/s^2 wrist 3 during a wiggle
+SHIFT_SPEED, SHIFT_ACC = 0.01, 0.2    # m/s, m/s^2  sliding to a search offset
+SETTLE_SECONDS = 0.3           # after sliding, before judging the force
+BACKOFF_M = 0.001              # insert: back off this far after a force stop
 # ---------------------------------------------------------------------------
 
 # ROS parameters and their defaults. run() and --ros-args -p override them.
@@ -99,10 +106,9 @@ DEFAULT_PARAMS = {
     "pause_s": PAUSE_SECONDS,
     "gripper_s": GRIPPER_SECONDS,
     "tare_s": TARE_SECONDS,
-    "wiggle_threshold": -1,    # mN, required when a step has "wiggle": True
-    "wiggle_angle": 5.0,       # degrees each way
-    "wiggle_cycles": 3,
-    "wiggle_max": 5,           # wiggles per step before giving up on wiggling
+    "contact_threshold": -1,   # mN, required when a step has "insert": True
+    "search_step_mm": 1.0,     # x/z distance between search offsets
+    "search_max_mm": 2.0,      # search up to this far from the nominal x/z
 }
 
 # RTDE safety_mode values that mean "the robot may move": NORMAL, REDUCED.
@@ -126,6 +132,7 @@ def to_ur_pose(pose):
 
 GRIPPER_CMD = {"close": 1, "open": 0}   # /gripper_cmd: 1 = holding the rod
 NOT_MOVES = ("gripper", "tare", "pause")   # steps that don't move the robot
+ACTIVE = ("MOVING", "PUSH", "SHIFT", "SETTLE")   # states the force stop guards
 
 
 def parse_step(i, wp):
@@ -135,13 +142,16 @@ def parse_step(i, wp):
         return {"name": name, "move": "joints", "speed": speed,
                 "force_stop": wp.get("force_stop", True),
                 "q": [math.radians(a) for a in wp["joints"]]}
-    if wp.get("wiggle") and not ("pose" in wp and wp.get("linear")):
-        raise ValueError(f'step {name}: "wiggle" needs a "pose" with "linear": True')
+    if wp.get("insert"):
+        if "pose" not in wp:
+            raise ValueError(f'step {name}: "insert" needs a "pose"')
+        return {"name": name, "move": "insert", "speed": speed,
+                "force_stop": True, "pose": to_ur_pose(wp["pose"]),
+                "goal": wp["pose"][:3]}
     if "pose" in wp:
         return {"name": name, "move": "linear" if wp.get("linear") else "pose",
                 "speed": speed, "pose": to_ur_pose(wp["pose"]),
-                "force_stop": wp.get("force_stop", True),
-                "wiggle": bool(wp.get("wiggle"))}
+                "force_stop": wp.get("force_stop", True)}
     if "gripper" in wp:
         if wp["gripper"] not in GRIPPER_CMD:
             raise ValueError(f'step {name}: "gripper" must be "open" or "close"')
@@ -153,6 +163,23 @@ def parse_step(i, wp):
         return {"name": name, "move": "pause", "seconds": float(wp["pause"])}
     raise ValueError(
         f'step {name}: needs one of "joints", "pose", "gripper", "tare" or "pause"')
+
+
+def search_offsets(step_mm, max_mm):
+    """x/z offsets in metres: (0, 0), then a square spiral, step_mm apart."""
+    n = int(round(max_mm / step_mm))
+    pts, x, z, run, d = [(0, 0)], 0, 0, 1, 0
+    dirs = [(1, 0), (0, 1), (-1, 0), (0, -1)]
+    while len(pts) < (2 * n + 1) ** 2:
+        for _ in range(2):
+            dx, dz = dirs[d % 4]
+            for _ in range(run):
+                x, z = x + dx, z + dz
+                if abs(x) <= n and abs(z) <= n:
+                    pts.append((x, z))
+            d += 1
+        run += 1
+    return [(x * step_mm / 1000, z * step_mm / 1000) for x, z in pts]
 
 
 class WaypointMove(Node):
@@ -179,11 +206,13 @@ class WaypointMove(Node):
 
         self.waypoints = [parse_step(i, wp)
                           for i, wp in enumerate(steps, start=1)]
-        if any(wp.get("wiggle") for wp in self.waypoints):
+        if any(wp["move"] == "insert" for wp in self.waypoints):
             if not self.use_force:
-                self.get_logger().warn("wiggle needs the force sensor: disabled")
-            elif not 0 <= p["wiggle_threshold"] < self.thr:
-                raise ValueError("set wiggle_threshold (mN), below threshold")
+                self.get_logger().warn(
+                    "insert without the force sensor: plain push, no search")
+            elif not 0 <= p["contact_threshold"] < self.thr:
+                raise ValueError("set contact_threshold (mN), below threshold")
+        self.offsets = search_offsets(p["search_step_mm"], p["search_max_mm"])
 
         self.get_logger().info(f"connecting to {ip}")
         self.rc = RTDEControlInterface(ip)
@@ -191,8 +220,9 @@ class WaypointMove(Node):
         self._check_reachable()
 
         self.idx = 0
-        self.state = "WAIT"     # WAIT, MOVING, WIGGLE, PAUSE, DONE, FAULT
-        self.wiggles = 0        # wiggles done in the current step
+        # WAIT, MOVING, PAUSE, DONE, FAULT; insert steps: PUSH, SHIFT, SETTLE
+        self.state = "WAIT"
+        self.search = None      # insert step: index of the current offset
         self.t_pause_end = 0.0
         self.force = None
         self.t_force = 0.0
@@ -276,6 +306,13 @@ class WaypointMove(Node):
         if wp["move"] == "pause":
             self._pause(wp["seconds"])
             return
+        if wp["move"] == "insert":
+            if self.search is None:     # first try: nominal x/z, push
+                self.search = 0
+                self._push()
+            else:                       # resumed after a force stop
+                self._next_offset()
+            return
         if wp["move"] == "joints":
             ok = self.rc.moveJ(wp["q"], wp["speed"] or self.p["speed_j"],
                                self.p["acc_j"], True)
@@ -314,38 +351,66 @@ class WaypointMove(Node):
 
     def _stop_motion(self):
         idx = min(self.idx, len(self.waypoints) - 1)
-        if self.state != "WIGGLE" and self.waypoints[idx]["move"] == "linear":
+        move = self.waypoints[idx]["move"]
+        if self.state == "PUSH":
+            self.rc.speedStop(DECEL_L)
+        elif move in ("linear", "insert"):
             self.rc.stopL(DECEL_L)
         else:
             self.rc.stopJ(DECEL_J)
 
-    def _should_wiggle(self, force):
-        return (self.use_force and self.state == "MOVING"
-                and self.waypoints[self.idx]["force_stop"]
-                and self.waypoints[self.idx].get("wiggle")
-                and self.wiggles < self.p["wiggle_max"]
-                and force >= self.p["wiggle_threshold"])
+    # ---- insert search -----------------------------------------------------
+    def _tcp_base_link(self):
+        """Actual TCP position in base_link (UR base turned 180 deg about z)."""
+        x, y, z = self.rr.getActualTCPPose()[:3]
+        return -x, -y, z
 
-    def _start_wiggle(self):
-        """Stop, then twist wrist 3 back and forth about where it stopped."""
-        self._stop_motion()
-        self.wiggles += 1
-        q0 = list(self.rr.getActualQ())
-        angle = math.radians(self.p["wiggle_angle"])
-        path = []
-        for offset in [angle, -angle] * self.p["wiggle_cycles"] + [0.0]:
-            q = list(q0)
-            q[5] += offset
-            path.append(q + [WIGGLE_SPEED, WIGGLE_ACC, 0.0])
-        self.get_logger().warn(
-            f"wiggle {self.wiggles}/{self.p['wiggle_max']} (force={self.force})")
-        if not self.rc.moveJ(path, True):
-            self._fault("wiggle rejected")
+    def _push_dir(self):
+        """+1 or -1: which way along base_link y the goal lies."""
+        goal_y = self.waypoints[self.idx]["goal"][1]
+        return 1.0 if goal_y > self._tcp_base_link()[1] else -1.0
+
+    def _push(self):
+        """Push along y towards the goal with a speed command (see _tick)."""
+        wp = self.waypoints[self.idx]
+        self.push_dir = self._push_dir()
+        v = (wp["speed"] or self.p["speed_l"]) * self.push_dir
+        self.push_v = [0.0, -v, 0.0, 0.0, 0.0, 0.0]   # base_link y = -UR y
+        self.rc.speedL(self.push_v, self.p["acc_l"])
+        self.state = "PUSH"
+
+    def _push_done(self):
+        goal_y = self.waypoints[self.idx]["goal"][1]
+        return self.push_dir * (self._tcp_base_link()[1] - goal_y) >= 0
+
+    def _next_offset(self):
+        """Slide (x/z only, same y and orientation) to the next search offset."""
+        wp = self.waypoints[self.idx]
+        self.search += 1
+        if self.search >= len(self.offsets):
+            self._fault(f'{wp["name"]}: no opening within '
+                        f'+-{self.p["search_max_mm"]} mm')
             return
-        self.state = "WIGGLE"
+        dx, dz = self.offsets[self.search]
+        gx, _, gz = wp["goal"]
+        y = self._tcp_base_link()[1]
+        target = [-(gx + dx), -y, gz + dz, *wp["pose"][3:]]   # UR base
+        self.get_logger().warn(
+            f"search offset {self.search}/{len(self.offsets) - 1}: "
+            f"x={dx * 1000:+.1f} z={dz * 1000:+.1f} mm (force={self.force})")
+        if not self.rc.moveL(target, SHIFT_SPEED, SHIFT_ACC, True):
+            self._fault("search move rejected")
+            return
+        self.state = "SHIFT"
 
     def _force_stop(self, why):
         self._stop_motion()
+        if self.state in ("PUSH", "SHIFT", "SETTLE"):
+            # Still pressed against what it hit: back off along y so the
+            # force drops and the search can go on when it resumes.
+            pose = self.rr.getActualTCPPose()
+            pose[1] += self.push_dir * BACKOFF_M      # base_link y = -UR y
+            self.rc.moveL(pose, SHIFT_SPEED, SHIFT_ACC)
         self.state = "WAIT"
         self.get_logger().warn(f"stopped: {why} (force={self.force})")
 
@@ -367,12 +432,14 @@ class WaypointMove(Node):
         elif self.t_clear is None:
             self.t_clear = now
         # Stop here, not in the timer, to save up to one timer period.
-        if (self.use_force and self.state in ("MOVING", "WIGGLE")
+        if (self.use_force and self.state in ACTIVE
                 and self.waypoints[self.idx]["force_stop"]
                 and size >= self.thr):
             self._force_stop("force over threshold")
-        elif self._should_wiggle(size):
-            self._start_wiggle()
+        elif (self.use_force and self.state == "PUSH"
+                and size >= self.p["contact_threshold"]):
+            self.rc.speedStop(DECEL_L)
+            self._next_offset()
 
     def _tick(self):
         if self.state in ("DONE", "FAULT"):
@@ -382,13 +449,30 @@ class WaypointMove(Node):
                         "or control script not running")
             return
 
-        if self.state in ("MOVING", "WIGGLE"):
+        if self.state in ACTIVE:
             if self.use_force and time.monotonic() - self.t_force > self.stale:
                 self._force_stop("force signal stale")
                 return
-        if self.state == "WIGGLE":
+        if self.state == "PUSH":
+            if self._push_done():
+                self.rc.speedStop(DECEL_L)
+                self.get_logger().info(
+                    f"inserted after {self.search} search offset(s)")
+                self._pause(self.p["pause_s"])
+            else:
+                self.rc.speedL(self.push_v, self.p["acc_l"])   # keep it alive
+            return
+        if self.state == "SHIFT":
             if not self.rc.getAsyncOperationProgressEx().isAsyncOperationRunning():
-                self.state = "WAIT"     # then continue the same move
+                self.state = "SETTLE"
+                self.t_pause_end = time.monotonic() + SETTLE_SECONDS
+            return
+        if self.state == "SETTLE":
+            if time.monotonic() >= self.t_pause_end:
+                if abs(self.force) < self.p["contact_threshold"] - self.hyst:
+                    self._push()            # clear of what it hit: push on
+                else:
+                    self._next_offset()     # still touching: next offset
             return
         if self.state == "MOVING":
             if self.rc.getAsyncOperationProgressEx().isAsyncOperationRunning():
@@ -402,7 +486,7 @@ class WaypointMove(Node):
         elif self.state == "PAUSE":
             if time.monotonic() >= self.t_pause_end:
                 self.idx += 1
-                self.wiggles = 0
+                self.search = None
                 if self.idx >= len(self.waypoints):
                     self.state = "DONE"
                     self.get_logger().info("all steps completed")

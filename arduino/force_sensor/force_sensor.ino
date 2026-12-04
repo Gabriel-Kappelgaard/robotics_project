@@ -22,7 +22,7 @@
   released), with the arm still and nothing touching the tool. Streaming
   pauses for about a second while it tares.
 
-  The BNO055 z axis must be aligned with the strain gauge axis.
+  The BNO055 +y axis must be aligned with the strain gauge axis.
 */
 #include <Wire.h>
 #include <Adafruit_Sensor.h>
@@ -39,7 +39,7 @@
 const int GRIPPER_OPEN_DEG  = 50;
 const int GRIPPER_CLOSE_DEG = 110;
 
-const float F_CAL_FACTOR = 20934.0f;  // raw counts per newton
+const float F_CAL_FACTOR = -20934.0f; // raw counts per newton; negative so pushing reads positive
 const float GRIPPER_MASS = 0.5f;      // kg below the gauge at tare. TODO measure, assumed for now
 const float ROD_MASS     = 0.1f;      // kg
 
@@ -50,15 +50,12 @@ Servo gripper;
 Adafruit_BNO055 bno(55, BNO_ADDR, &Wire);
 float acc_tare;  // axial acceleration at tare, m/s^2
 
-// Acceleration the load feels along the gauge axis, m/s^2, in the gauge's
-// sign (the gauge reads a hanging weight as negative).
-// The BNO055 fusion splits it into gravity (from orientation) + motion.
-// Negated because the BNO055 z axis points the other way: with +(gravity +
-// motion) the correction added the rod's weight instead of removing it.
+// Acceleration the load feels along the gauge axis (the BNO055's +y axis),
+// m/s^2. The BNO055 fusion splits it into gravity (from orientation) + motion.
 float getAxialAcceleration() {
-  float gravity = bno.getVector(Adafruit_BNO055::VECTOR_GRAVITY).z();
-  float motion  = bno.getVector(Adafruit_BNO055::VECTOR_LINEARACCEL).z();
-  return -(gravity + motion);
+  float gravity = bno.getVector(Adafruit_BNO055::VECTOR_GRAVITY).y();
+  float motion  = bno.getVector(Adafruit_BNO055::VECTOR_LINEARACCEL).y();
+  return gravity + motion;
 }
 
 void setGripper(bool close) {
