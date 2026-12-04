@@ -63,7 +63,7 @@ GRIPPER_TIME = 1.0         # s, wait for the gripper to open or close
 HOME = [-0.314, 0.325, 0.18, -180, 0, 0.0]            # joint angles, degrees
 
 ABOVE_PICK = [-0.314, 0.325, 0.18, -180, 0, 0.0]
-PICK = [-0.314, 0.325, 0.144, -180, 0, 0.0]
+PICK = [-0.314, 0.325, 0.130, -180, 0, 0.0]
 
 ALIGN_HOLE = [-0.367, 0.263, 0.176, -180.0, -0.0, 90.0]
 INSERTED_IN_HOLE = [-0.367, 0.043, 0.176, -180.0, -0.0, 90.0]

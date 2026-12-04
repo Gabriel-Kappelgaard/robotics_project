@@ -35,7 +35,7 @@ const int GRIPPER_CLOSE_DEG = 110;
 
 const float F_CAL_FACTOR = 20934.0f;  // raw counts per newton
 const float GRIPPER_MASS = 0.5f;      // kg below the gauge at tare. TODO measure, assumed for now
-const float ROD_MASS     = 0.0f;      // kg. TODO measure
+const float ROD_MASS     = 0.1f;      // kg
 
 float m = GRIPPER_MASS;  // kg currently below the gauge
 
