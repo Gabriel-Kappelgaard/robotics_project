@@ -37,6 +37,21 @@ force sensor, and `./start_env.sh real` with `ROBOT_IP=<ip>` for the real robot.
 In URSim, open the pendant at <http://localhost:6080/vnc.html>, power the robot
 on and release the brakes, then press Enter in the `shell` window.
 
+Moving around tmux: `Ctrl+b` then `n` / `p` for the next / previous window, or
+`Ctrl+b` then the window number. `Ctrl+b` then `d` detaches and leaves
+everything running; `tmux attach -t ur` gets you back.
+
+To stop everything (closes all windows and the programs in them):
+
+```bash
+tmux kill-session -t ur
+```
+
+If the URSim container is still running afterwards (`docker ps`), stop it with
+`docker stop ursim`.
+
+Running `start_env.sh` again also kills the old session before starting a new one.
+
 ### By hand
 
 Every terminal is ready to use once the [shell setup](#5-shell-setup) is done.
