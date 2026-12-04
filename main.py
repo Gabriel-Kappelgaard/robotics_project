@@ -53,29 +53,31 @@ GRIPPER_TIME = 1.0         # s, wait for the gripper to open or close
 # roll=180, pitch=0, yaw=0 points the tool straight down.
 # TODO: placeholders, teach the real pick and place positions.
 # ---------------------------------------------------------------------------
-HOME = [355, -110, -70, -90, 90, 0]            # joint angles, degrees
+HOME = [-0.314, 0.325, 0.18, -180, 0, 0.0]            # joint angles, degrees
 
-ABOVE_PICK = [-0.370, 0.170, 0.240, 180, 0, 0]
-PICK = [-0.370, 0.170, 0.200, 180, 0, 0]
+ABOVE_PICK = [-0.314, 0.325, 0.18, -180, 0, 0.0]
+PICK = [-0.314, 0.325, 0.144, -180, 0, 0.0]
 
-#ALIGN_HOLE = [0.40, -0.20, 0.35, 180, 0, 0]
-#INSERT_IN_HOLE = [0.40, -0.20, 0.25, 180, 0, 0]
+ALIGN_HOLE = [-0.369, 0.263, 0.178, -180.0, -0.0, 90.0]
+INSERTED_IN_HOLE = [-0.369, 0.043, 0.178, -180.0, -0.0, 90.0]
+
+ABOVE_HOLE = [-0.369, 0.043, 0.241, -180.0, -0.0, 90.0]
 
 # ---------------------------------------------------------------------------
 # STEPS
 # ---------------------------------------------------------------------------
 STEPS = [
-    {"name": "open gripper",   "gripper": "open"},
+    #{"name": "open gripper",   "gripper": "open"},
     {"name": "above pick",     "pose": ABOVE_PICK},
     {"name": "down to pick",   "pose": PICK, "linear": True},
-    {"name": "grab the rod",   "gripper": "close"},
+    #{"name": "grab the rod",   "gripper": "close"},
     {"name": "up from pick",   "pose": ABOVE_PICK, "linear": True},
 
-    #{"name": "above place",    "pose": ABOVE_PLACE},
-    #{"name": "down to place",  "pose": PLACE, "linear": True},
-    {"name": "release the rod", "gripper": "open"},
-    #{"name": "up from place",  "pose": ABOVE_PLACE, "linear": True},
-    {"name": "home",           "joints": HOME},
+    {"name": "above place",    "pose": ALIGN_HOLE},
+    {"name": "down to place",  "pose": INSERTED_IN_HOLE, "linear": True},
+    #{"name": "release the rod", "gripper": "open"},
+    {"name": "up from place",  "pose": ABOVE_HOLE, "linear": True},
+    {"name": "home",           "pose": HOME},
 ]
 # ---------------------------------------------------------------------------
 
