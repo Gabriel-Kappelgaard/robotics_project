@@ -52,12 +52,12 @@ ROBOT_IP = "192.168.1.254" # URSim: 127.0.0.1, real robot: its IP address "192.1
 FORCE_STOP = True          # False: run without the force sensor (URSim)
 THRESHOLD = 500            # mN, stop at this force or above
 CONTACT_THRESHOLD = 200    # mN, insert: contact, search (must be below THRESHOLD)
-SEARCH_STEP_MM = 1.0       # insert: x/z step between search offsets
-SEARCH_MAX_MM = 2.0        # insert: search up to this far from the hole's x/z
+SEARCH_STEP_MM = 0.5       # insert: x/z step between search offsets
+SEARCH_MAX_MM = 1.0        # insert: search up to this far from the hole's x/z
 
 JOINT_SPEED = 0.5          # rad/s     moves without "linear"
 JOINT_ACC = 0.5            # rad/s^2
-LINEAR_SPEED = 0.03        # m/s       straight-line moves
+LINEAR_SPEED = 0.5        # m/s       straight-line moves
 LINEAR_ACC = 0.20          # m/s^2
 PAUSE_AFTER_MOVE = 0.5     # s, short stop after every move
 GRIPPER_TIME = 1.0         # s, wait for the gripper to open or close
@@ -65,7 +65,6 @@ GRIPPER_TIME = 1.0         # s, wait for the gripper to open or close
 # ---------------------------------------------------------------------------
 # POSITIONS   [x, y, z, roll, pitch, yaw]   metres, degrees
 # roll=180, pitch=0, yaw=0 points the tool straight down.
-# TODO: placeholders, teach the real pick and place positions.
 # ---------------------------------------------------------------------------
 HOME = [-0.314, 0.325, 0.18, -180, 0, 0.0]            # joint angles, degrees
 
@@ -89,7 +88,7 @@ STEPS = [
     {"name": "zero with rod",  "tare": True},
 
     {"name": "above place",    "pose": ALIGN_HOLE},
-    {"name": "insert",         "pose": INSERTED_IN_HOLE, "insert": True, "speed": 0.005},
+    {"name": "insert",         "pose": INSERTED_IN_HOLE, "insert": True, "speed": 0.01},
     {"name": "release the rod", "gripper": "open"},
     {"name": "zero empty",     "tare": True},
     {"name": "up from place",  "pose": ABOVE_HOLE, "linear": True},

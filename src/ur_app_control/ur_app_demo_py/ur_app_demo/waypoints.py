@@ -91,6 +91,11 @@ TARE_SECONDS = 2.0             # wait after a tare step (the Arduino needs ~1 s)
 SHIFT_SPEED, SHIFT_ACC = 0.01, 0.2    # m/s, m/s^2  sliding to a search offset
 SETTLE_SECONDS = 0.3           # after sliding, before judging the force
 BACKOFF_M = 0.001              # insert: back off this far after a force stop
+# speedL's time argument. ur_rtde's speed thread on the robot calls
+# speedl(..., t=SPEED_T) in a loop; with time 0 it calls speedl without t,
+# the loop never yields and the controller stops with C271A1 (low level
+# real-time thread). The thread keeps moving on its own until speedStop.
+SPEED_T = 0.1
 # ---------------------------------------------------------------------------
 
 # ROS parameters and their defaults. run() and --ros-args -p override them.
@@ -371,12 +376,12 @@ class WaypointMove(Node):
         return 1.0 if goal_y > self._tcp_base_link()[1] else -1.0
 
     def _push(self):
-        """Push along y towards the goal with a speed command (see _tick)."""
+        """Push along y towards the goal with a speed command; _tick stops it."""
         wp = self.waypoints[self.idx]
         self.push_dir = self._push_dir()
         v = (wp["speed"] or self.p["speed_l"]) * self.push_dir
         self.push_v = [0.0, -v, 0.0, 0.0, 0.0, 0.0]   # base_link y = -UR y
-        self.rc.speedL(self.push_v, self.p["acc_l"])
+        self.rc.speedL(self.push_v, self.p["acc_l"], SPEED_T)
         self.state = "PUSH"
 
     def _push_done(self):
@@ -459,8 +464,6 @@ class WaypointMove(Node):
                 self.get_logger().info(
                     f"inserted after {self.search} search offset(s)")
                 self._pause(self.p["pause_s"])
-            else:
-                self.rc.speedL(self.push_v, self.p["acc_l"])   # keep it alive
             return
         if self.state == "SHIFT":
             if not self.rc.getAsyncOperationProgressEx().isAsyncOperationRunning():
