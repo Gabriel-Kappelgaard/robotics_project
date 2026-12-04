@@ -54,10 +54,10 @@ from std_msgs.msg import Int32
 # EDIT HERE
 # ---------------------------------------------------------------------------
 WAYPOINTS = [
-    {"name": "home",    "joints": [275, -80, -65, -130, 90, 0]},
-    #{"name": "point_A", "pose": [0.40,  0.20, 0.43, 180, 0, 0], "linear": False},
-    #{"name": "point_B", "pose": [0.40, -0.20, 0.40, 180, 0, 0], "linear": False},
-    #{"name": "point_C", "pose": [0.30,  0.10, 0.25, 180, 0, 0], "linear": False},
+    {"name": "home",    "joints": [355, -110, -70, -90, 90, 0]},
+    {"name": "above pick",     "pose": [-0.370, 0.170, 0.240, 180, 0, 0]},
+    {"name": "down to pick",   "pose": [-0.370, 0.170, 0.200, 180, 0, 0], "linear": True},
+    {"name": "home",    "joints": [355, -110, -70, -90, 90, 0]},
     #{"name": "point_D", "pose": [0.30, -0.10, 0.30, 180, 0, 0], "linear": False},
     #{"name": "point_E", "pose": [0.45,  0.00, 0.35, 180, 0, 0], "linear": False},
     # {"name": "home",    "joints": [0, -90, 90, -90, -90, 0]},
