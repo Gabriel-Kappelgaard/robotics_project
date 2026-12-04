@@ -19,8 +19,11 @@ Each step is done in order, top to bottom. Kinds of steps:
         push straight along y (speed command) until the pose's y is reached;
         on contact (CONTACT_THRESHOLD) slide in x/z, SEARCH_STEP_MM at a time
         in a spiral around the pose's x/z (up to SEARCH_MAX_MM), and push on
-        once clear of what it hit; a contact SEARCH_RESET_MM further in starts
-        a new search around where it got to
+        once clear of what it hit; each slide also pushes SEARCH_FEED_MM
+        further in (none once the force is at THRESHOLD: no backoff, it just
+        slides on) and turns the last joint +-SEARCH_ROT_DEG (alternate
+        slides); a contact SEARCH_RESET_MM further in starts a new search
+        around where it got to
     {"name": "...", "gripper": "close"}   or   "open"
     {"name": "...", "tare": True}
         zero the force sensor; do it whenever the load on it changes (rod
@@ -51,17 +54,19 @@ from ur_app_demo.waypoints import run  # noqa: E402
 # ---------------------------------------------------------------------------
 ROBOT_IP = "192.168.1.254" # URSim: 127.0.0.1, real robot: its IP address "192.168.1.254"
 FORCE_STOP = True          # False: run without the force sensor (URSim)
-THRESHOLD = 700            # mN, stop at this force or above
-CONTACT_THRESHOLD = 200    # mN, insert: contact, search (must be below THRESHOLD)
-SEARCH_STEP_MM = 0.5       # insert: x/z step between search offsets
+THRESHOLD = 5000            # mN, stop at this force or above
+CONTACT_THRESHOLD = 4000    # mN, insert: contact, search (must be below THRESHOLD)
+SEARCH_STEP_MM = 0.25       # insert: x/z step between search offsets
 SEARCH_MAX_MM = 1.0        # insert: search up to this far from the hole's x/z
-SEARCH_RESET_MM = 0.5      # insert: this much further in, start a new search
+SEARCH_RESET_MM = 1.0      # insert: this much further in, start a new search
+SEARCH_FEED_MM = 0.25      # insert: push this much further in during each slide
+SEARCH_ROT_DEG = 0.5       # insert: turn the last joint +-this on alternate slides
 
-JOINT_SPEED = 0.5          # rad/s     moves without "linear"
-JOINT_ACC = 0.5            # rad/s^2
-LINEAR_SPEED = 0.7        # m/s       straight-line moves
-LINEAR_ACC = 0.3          # m/s^2
-PAUSE_AFTER_MOVE = 0.3     # s, short stop after every move
+JOINT_SPEED = 2.0          # rad/s     moves without "linear"
+JOINT_ACC = 1.0            # rad/s^2
+LINEAR_SPEED = 1.0        # m/s       straight-line moves
+LINEAR_ACC = 0.6          # m/s^2
+PAUSE_AFTER_MOVE = 0.1     # s, short stop after every move
 GRIPPER_TIME = 1.0         # s, wait for the gripper to open or close
 
 # ---------------------------------------------------------------------------
@@ -73,10 +78,10 @@ HOME = [-0.314, 0.325, 0.18, -180, 0, 0.0]            # joint angles, degrees
 ABOVE_PICK = [-0.314, 0.325, 0.18, -180, 0, 0.0]
 PICK = [-0.314, 0.325, 0.132, -180, 0, 0.0]
 
-ALIGN_HOLE = [-0.364, 0.263, 0.175, -180.0, -0.0, 90.0]
-INSERTED_IN_HOLE = [-0.367, 0.043, 0.176, -180.0, -0.0, 90.0]
+ALIGN_HOLE = [-0.369, 0.163, 0.176, -180.0, -0.0, -90.0]
+INSERTED_IN_HOLE = [-0.369, 0.043, 0.176, -180.0, -0.0, -90.0]
 
-ABOVE_HOLE = [-0.369, 0.043, 0.241, -180.0, -0.0, 90.0]
+ABOVE_HOLE = [-0.369, 0.043, 0.241, -180.0, -0.0, -90.0]
 
 # ---------------------------------------------------------------------------
 # STEPS
@@ -90,7 +95,7 @@ STEPS = [
     {"name": "zero with rod",  "tare": True},
 
     {"name": "above place",    "pose": ALIGN_HOLE},
-    {"name": "insert",         "pose": INSERTED_IN_HOLE, "insert": True, "speed": 0.01},
+    {"name": "insert",         "pose": INSERTED_IN_HOLE, "insert": True, "speed": 0.02},
     {"name": "release the rod", "gripper": "open"},
     {"name": "zero empty",     "tare": True},
     {"name": "up from place",  "pose": ABOVE_HOLE, "linear": True},
@@ -107,4 +112,5 @@ if __name__ == "__main__":
         pause_s=PAUSE_AFTER_MOVE, gripper_s=GRIPPER_TIME,
         contact_threshold=CONTACT_THRESHOLD,
         search_step_mm=SEARCH_STEP_MM, search_max_mm=SEARCH_MAX_MM,
-        search_reset_mm=SEARCH_RESET_MM)
+        search_reset_mm=SEARCH_RESET_MM, search_feed_mm=SEARCH_FEED_MM,
+        search_rot_deg=SEARCH_ROT_DEG)

@@ -46,14 +46,19 @@ Insert: a "pose" step with "insert": True pushes the tool straight along y
 orientation; the pose's x and z are the nominal hole position. When the
 force reaches `contact_threshold` (below `threshold`) it stops and slides to
 the next x/z offset of a square spiral around the nominal position
-(`search_step_mm` apart, up to +-`search_max_mm`). After `SETTLE_SECONDS`, if
-the force has dropped (clear of what it hit) it pushes on, else it tries the
-next offset. No offset left: FAULT. "speed" sets the push speed (m/s).
+(`search_step_mm` apart, up to +-`search_max_mm`), feeding `search_feed_mm`
+further along y on the way so the rod stays pressed against the face, and
+turning the last joint (wrist 3, about the tool z axis) to +`search_rot_deg`
+and -`search_rot_deg` on alternate slides. After
+`SETTLE_SECONDS`, if the force has dropped (clear of what it hit) it pushes
+on, else it tries the next offset. No offset left: FAULT. "speed" sets the
+push speed (m/s).
 A contact at least `search_reset_mm` further along y than the one that started
 the current search (it got further into the hole) starts a new search, centred
 on the x/z it got there with.
-A force stop (`threshold`) during an insert backs off BACKOFF_M along y, and
-the search goes on with the next offset once the force is low.
+During an insert, `threshold` doesn't back off or wait: it stops the push
+or slide and goes straight on to the next offset, at the same y (no feed).
+A slide without feed moves only sideways, so `threshold` doesn't stop it.
 
 The TCP is whatever is configured on the robot; with a zero TCP offset (the
 URSim default) it is tool0.
@@ -93,7 +98,6 @@ GRIPPER_SECONDS = 1.0          # wait after a gripper step for it to open/close
 TARE_SECONDS = 2.0             # wait after a tare step (the Arduino needs ~1 s)
 SHIFT_SPEED, SHIFT_ACC = 0.01, 0.2    # m/s, m/s^2  sliding to a search offset
 SETTLE_SECONDS = 0.3           # after sliding, before judging the force
-BACKOFF_M = 0.001              # insert: back off this far after a force stop
 # speedL's time argument. ur_rtde's speed thread on the robot calls
 # speedl(..., t=SPEED_T) in a loop; with time 0 it calls speedl without t,
 # the loop never yields and the controller stops with C271A1 (low level
@@ -118,6 +122,8 @@ DEFAULT_PARAMS = {
     "search_step_mm": 1.0,     # x/z distance between search offsets
     "search_max_mm": 2.0,      # search up to this far from the nominal x/z
     "search_reset_mm": 1.0,    # this much further in: new search from there
+    "search_feed_mm": 0.5,     # y to push further in during each slide
+    "search_rot_deg": 0.0,     # wrist 3 turn, +/- on alternate slides
 }
 
 # RTDE safety_mode values that mean "the robot may move": NORMAL, REDUCED.
@@ -234,6 +240,7 @@ class WaypointMove(Node):
         self.search = None      # insert step: index of the current offset
         self.center = (0.0, 0.0)  # insert step: x/z the spiral is around
         self.contact_y = None   # insert step: y of the contact that began it
+        self.feed = False       # insert step: is this slide feeding along y
         self.t_pause_end = 0.0
         self.force = None
         self.t_force = 0.0
@@ -418,7 +425,8 @@ class WaypointMove(Node):
         self._next_offset()
 
     def _next_offset(self):
-        """Slide (x/z only, same y and orientation) to the next search offset."""
+        """Slide in x/z (and feed in y) to the next search offset, turning the
+        last joint +-search_rot_deg on alternate slides."""
         wp = self.waypoints[self.idx]
         self.search += 1
         if self.search >= len(self.offsets):
@@ -426,12 +434,23 @@ class WaypointMove(Node):
                         f'+-{self.p["search_max_mm"]} mm')
             return
         dx, dz = self._offset()
-        gx, _, gz = wp["goal"]
+        gx, gy, gz = wp["goal"]
         y = self._tcp_base_link()[1]
-        target = [-(gx + dx), -y, gz + dz, *wp["pose"][3:]]   # UR base
+        # Feed further in while sliding, unless already pressed to threshold
+        self.feed = abs(self.force) < self.thr - self.hyst
+        if self.feed:
+            y += self.push_dir * self.p["search_feed_mm"] / 1000
+            if self.push_dir * (y - gy) > 0:   # not past the goal
+                y = gy
+        # Turn about the tool z axis = wrist 3 alone when the TCP is on it
+        rot = self.p["search_rot_deg"] * (1 if self.search % 2 else -1)
+        rotvec = (Rotation.from_rotvec(wp["pose"][3:])
+                  * Rotation.from_euler('z', rot, degrees=True)).as_rotvec()
+        target = [-(gx + dx), -y, gz + dz, *rotvec]   # UR base
         self.get_logger().warn(
             f"search offset {self.search}/{len(self.offsets) - 1}: "
-            f"x={dx * 1000:+.1f} z={dz * 1000:+.1f} mm (force={self.force})")
+            f"x={dx * 1000:+.1f} z={dz * 1000:+.1f} mm rot={rot:+.1f} deg "
+            f"{'feed' if self.feed else 'no feed'} (force={self.force})")
         if not self.rc.moveL(target, SHIFT_SPEED, SHIFT_ACC, True):
             self._fault("search move rejected")
             return
@@ -439,12 +458,6 @@ class WaypointMove(Node):
 
     def _force_stop(self, why):
         self._stop_motion()
-        if self.state in ("PUSH", "SHIFT", "SETTLE"):
-            # Still pressed against what it hit: back off along y so the
-            # force drops and the search can go on when it resumes.
-            pose = self.rr.getActualTCPPose()
-            pose[1] += self.push_dir * BACKOFF_M      # base_link y = -UR y
-            self.rc.moveL(pose, SHIFT_SPEED, SHIFT_ACC)
         self.state = "WAIT"
         self.get_logger().warn(f"stopped: {why} (force={self.force})")
 
@@ -469,7 +482,12 @@ class WaypointMove(Node):
         if (self.use_force and self.state in ACTIVE
                 and self.waypoints[self.idx]["force_stop"]
                 and size >= self.thr):
-            self._force_stop("force over threshold")
+            if self.state == "MOVING":
+                self._force_stop("force over threshold")
+            elif self.state != "SHIFT" or self.feed:
+                # Insert: no backoff, slide on to the next offset (no feed)
+                self._stop_motion()
+                self._next_offset()
         elif (self.use_force and self.state == "PUSH"
                 and size >= self.p["contact_threshold"]):
             self._on_contact()
