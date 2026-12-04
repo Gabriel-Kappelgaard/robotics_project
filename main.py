@@ -37,7 +37,7 @@ from ur_app_demo.waypoints import run  # noqa: E402
 # ---------------------------------------------------------------------------
 # SETTINGS
 # ---------------------------------------------------------------------------
-ROBOT_IP = "127.0.0.1"     # URSim: 127.0.0.1, real robot: its IP address
+ROBOT_IP = "192.168.1.254" # URSim: 127.0.0.1, real robot: its IP address "192.168.1.254"
 FORCE_STOP = True          # False: run without the force sensor (URSim)
 THRESHOLD = 512            # mN, stop at this force or above
 
@@ -53,13 +53,13 @@ GRIPPER_TIME = 1.0         # s, wait for the gripper to open or close
 # roll=180, pitch=0, yaw=0 points the tool straight down.
 # TODO: placeholders, teach the real pick and place positions.
 # ---------------------------------------------------------------------------
-HOME = [0, -90, 90, -90, -90, 0]            # joint angles, degrees
+HOME = [355, -110, -70, -90, 90, 0]            # joint angles, degrees
 
-ABOVE_PICK = [0.40, 0.20, 0.35, 180, 0, 0]
-PICK = [0.40, 0.20, 0.25, 180, 0, 0]
+ABOVE_PICK = [-0.370, 0.170, 0.240, 180, 0, 0]
+PICK = [-0.370, 0.170, 0.200, 180, 0, 0]
 
-ABOVE_PLACE = [0.40, -0.20, 0.35, 180, 0, 0]
-PLACE = [0.40, -0.20, 0.25, 180, 0, 0]
+#ALIGN_HOLE = [0.40, -0.20, 0.35, 180, 0, 0]
+#INSERT_IN_HOLE = [0.40, -0.20, 0.25, 180, 0, 0]
 
 # ---------------------------------------------------------------------------
 # STEPS
@@ -70,10 +70,11 @@ STEPS = [
     {"name": "down to pick",   "pose": PICK, "linear": True},
     {"name": "grab the rod",   "gripper": "close"},
     {"name": "up from pick",   "pose": ABOVE_PICK, "linear": True},
-    {"name": "above place",    "pose": ABOVE_PLACE},
-    {"name": "down to place",  "pose": PLACE, "linear": True},
+
+    #{"name": "above place",    "pose": ABOVE_PLACE},
+    #{"name": "down to place",  "pose": PLACE, "linear": True},
     {"name": "release the rod", "gripper": "open"},
-    {"name": "up from place",  "pose": ABOVE_PLACE, "linear": True},
+    #{"name": "up from place",  "pose": ABOVE_PLACE, "linear": True},
     {"name": "home",           "joints": HOME},
 ]
 # ---------------------------------------------------------------------------

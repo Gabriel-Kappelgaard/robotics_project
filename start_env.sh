@@ -85,7 +85,8 @@ if [[ "$MODE" == ursim ]]; then
 fi
 
 if $BUILD; then
-  (cd "$WS" && source /opt/ros/jazzy/setup.bash && colcon build --symlink-install)
+  # ROS setup scripts use unset variables, so allow them while sourcing
+  (cd "$WS" && set +u && source /opt/ros/jazzy/setup.bash && colcon build --symlink-install)
 fi
 
 tmux kill-session -t "$SESSION" 2>/dev/null || true
