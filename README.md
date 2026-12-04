@@ -55,6 +55,47 @@ ros2 launch ur_app_demo waypoints.launch.py robot_ip:=127.0.0.1 force_stop:=fals
 
 ---
 
+## Pick and place: `main.py`
+
+[`main.py`](main.py) runs the whole pick and place. Open it, edit the settings,
+positions and the `STEPS` list at the top, and run it from the workspace (no
+rebuild needed, also not after editing `waypoints.py`):
+
+```bash
+cd ~/robotics_project
+python3 main.py
+```
+
+Start the Arduino bridge first (Terminal 1 below, or `start_env.sh`). For URSim
+without the sensor, set `FORCE_STOP = False` in `main.py`.
+
+```python
+STEPS = [
+    {"name": "open gripper",  "gripper": "open"},
+    {"name": "above pick",    "pose": ABOVE_PICK},
+    {"name": "down to pick",  "pose": PICK, "linear": True},
+    {"name": "grab the rod",  "gripper": "close"},
+    {"name": "wait a bit",    "pause": 2.0},
+    ...
+]
+```
+
+| Step | Does |
+|---|---|
+| `"pose": [...]` | Move the tool there (joint-space move) |
+| `"pose": [...], "linear": True` | Move the tool there in a straight line |
+| `"joints": [...]` | Move to joint angles (degrees) |
+| `"gripper": "close"` / `"open"` | Publish `1` / `0` on `/gripper_cmd`; the bridge sends `G1` / `G0` to the Arduino, which moves the gripper and switches the mass compensation |
+| `"pause": 2.0` | Wait, in seconds |
+
+A move can add `"speed"` to override the speed for that step. The force stop
+works as in [Force stop](#force-stop). With the force stop on, a gripper step
+waits until `arduino_bridge` is running. `--ros-args -p name:=value` still
+overrides any setting, e.g. `python3 main.py --ros-args -p threshold:=600`.
+
+`main.py` uses the same code as `ros2 run ur_app_demo waypoints`; the step
+types above also work in the `WAYPOINTS` list of `waypoints.py`.
+
 ## Editing the waypoints
 
 Open [`src/ur_app_control/ur_app_demo_py/ur_app_demo/waypoints.py`](src/ur_app_control/ur_app_demo_py/ur_app_demo/waypoints.py)
@@ -92,6 +133,10 @@ Settings below the list:
 | `SPEED_L`, `ACC_L` | Linear moves, m/s and m/s² |
 | `DECEL_J`, `DECEL_L` | Braking when the force stop hits |
 | `PAUSE_SECONDS` | Pause at each waypoint |
+| `GRIPPER_SECONDS` | Wait after a gripper step |
+
+These are also ROS parameters: `speed_j`, `acc_j`, `speed_l`, `acc_l`,
+`pause_s`, `gripper_s`.
 
 After editing, rebuild (not needed with `colcon build --symlink-install`):
 ```bash
@@ -130,7 +175,7 @@ emergency stop or lost connection ends the run; restart the node afterwards.
 |---|---|
 | `rtde_demo <ip>` | Small smoke test without ROS: nudge base, 5 cm up and back |
 | `rtde_joint_states` | Publishes `/joint_states` from RTDE (used by `view_rtde.launch.py`) |
-| `arduino_bridge` | Serial ⇄ ROS: `/arduino_force` (corrected) and `/arduino_force_raw` out, `/gripper_cmd` in |
+| `arduino_bridge` | Serial ⇄ ROS: `/arduino_force` (corrected) and `/arduino_force_raw` out, `/gripper_cmd` in (sent as `G1`/`G0`) |
 
 ---
 
@@ -215,6 +260,7 @@ script.
 
 ```text
 robotics_project/
+├── main.py                             # pick and place (edit here, python3 main.py)
 ├── start_env.sh                        # tmux: URSim, RViz, bridge, shell
 ├── cyclonedds.xml                      # Cyclone DDS: loopback-only discovery
 └── src/

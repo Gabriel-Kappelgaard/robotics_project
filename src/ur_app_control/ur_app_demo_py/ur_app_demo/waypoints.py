@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """
-Move a UR robot through a list of absolute waypoints using ur_rtde.
+Move a UR robot through a list of steps (moves, gripper, pauses) using ur_rtde.
 
-Visits every entry in WAYPOINTS, top to bottom. Talks to the robot directly
+Runs every entry in WAYPOINTS, top to bottom. ~/robotics_project/main.py runs
+its own list (the pick and place) through the same code with run(). Talks to the robot directly
 over RTDE: no ur_robot_driver and no MoveIt are needed (and ur_robot_driver
 must NOT be controlling the robot at the same time).
 
@@ -17,14 +18,21 @@ Run:
     ros2 run ur_app_demo waypoints --ros-args \
         -p robot_ip:=<ip> -p force_stop:=false      # no force sensor
 
-Each waypoint has a "name" and EITHER a "pose" OR "joints":
+Each step has a "name" and ONE of:
 
-    "pose":   [x, y, z, roll, pitch, yaw]   TCP in base_link (the ROS frame)
-              x, y, z in metres, roll/pitch/yaw in degrees
-              add "linear": True for a straight-line move (moveL),
-              otherwise the robot moves linearly in joint space (moveJ_IK)
-    "joints": [base, shoulder, elbow, wrist1, wrist2, wrist3]
-              all in degrees
+    "pose":    [x, y, z, roll, pitch, yaw]   TCP in base_link (the ROS frame)
+               x, y, z in metres, roll/pitch/yaw in degrees
+               add "linear": True for a straight-line move (moveL),
+               otherwise the robot moves linearly in joint space (moveJ_IK)
+    "joints":  [base, shoulder, elbow, wrist1, wrist2, wrist3]
+               all in degrees
+    "gripper": "close" or "open". Publishes 1 / 0 on /gripper_cmd;
+               arduino_bridge sends it to the Arduino, which moves the gripper
+               and switches the mass compensation (1 = holding the rod).
+    "pause":   seconds to wait
+
+Moves may add "speed" (rad/s for joint moves, m/s for linear moves) to
+override the default speed for that step.
 
 The TCP is whatever is configured on the robot; with a zero TCP offset (the
 URSim default) it is tool0.
@@ -60,7 +68,22 @@ SPEED_J, ACC_J = 0.5, 0.5      # rad/s, rad/s^2   joint moves (moveJ, moveJ_IK)
 SPEED_L, ACC_L = 0.10, 0.20    # m/s, m/s^2       linear moves (moveL)
 DECEL_J, DECEL_L = 2.0, 2.0    # rad/s^2, m/s^2   used when the force stop hits
 PAUSE_SECONDS = 0.5            # pause at each waypoint
+GRIPPER_SECONDS = 1.0          # wait after a gripper step for it to open/close
 # ---------------------------------------------------------------------------
+
+# ROS parameters and their defaults. run() and --ros-args -p override them.
+DEFAULT_PARAMS = {
+    "robot_ip": "192.168.1.254",
+    "force_stop": True,
+    "threshold": -1,           # required when force_stop is on, no safe default
+    "hysteresis": 50,
+    "stale_s": 0.5,            # force signal timeout
+    "resume_delay": 1.0,
+    "speed_j": SPEED_J, "acc_j": ACC_J,
+    "speed_l": SPEED_L, "acc_l": ACC_L,
+    "pause_s": PAUSE_SECONDS,
+    "gripper_s": GRIPPER_SECONDS,
+}
 
 # RTDE safety_mode values that mean "the robot may move": NORMAL, REDUCED.
 OK_SAFETY_MODES = (1, 2)
@@ -81,39 +104,53 @@ def to_ur_pose(pose):
     return [-x, -y, z, *rot.as_rotvec()]
 
 
-def parse_waypoint(i, wp):
+GRIPPER_CMD = {"close": 1, "open": 0}   # /gripper_cmd: 1 = holding the rod
+
+
+def parse_step(i, wp):
     name = wp.get("name", f"#{i}")
+    speed = wp.get("speed")
     if "joints" in wp:
-        return {"name": name, "move": "joints",
+        return {"name": name, "move": "joints", "speed": speed,
                 "q": [math.radians(a) for a in wp["joints"]]}
     if "pose" in wp:
         return {"name": name, "move": "linear" if wp.get("linear") else "pose",
-                "pose": to_ur_pose(wp["pose"])}
-    raise ValueError(f'waypoint {name}: needs either "joints" or "pose"')
+                "speed": speed, "pose": to_ur_pose(wp["pose"])}
+    if "gripper" in wp:
+        if wp["gripper"] not in GRIPPER_CMD:
+            raise ValueError(f'step {name}: "gripper" must be "open" or "close"')
+        return {"name": name, "move": "gripper",
+                "value": GRIPPER_CMD[wp["gripper"]]}
+    if "pause" in wp:
+        return {"name": name, "move": "pause", "seconds": float(wp["pause"])}
+    raise ValueError(
+        f'step {name}: needs one of "joints", "pose", "gripper" or "pause"')
 
 
 class WaypointMove(Node):
 
-    def __init__(self):
+    def __init__(self, steps, params=None):
         super().__init__("waypoint_move")
-        self.declare_parameter("robot_ip", "192.168.1.254")
-        self.declare_parameter("force_stop", True)
-        self.declare_parameter("threshold", -1)       # required, no safe default
-        self.declare_parameter("hysteresis", 50)
-        self.declare_parameter("stale_s", 0.5)        # force signal timeout
-        self.declare_parameter("resume_delay", 1.0)
-        ip = self.get_parameter("robot_ip").value
-        self.use_force = self.get_parameter("force_stop").value
-        self.thr = self.get_parameter("threshold").value
-        self.hyst = self.get_parameter("hysteresis").value
-        self.stale = self.get_parameter("stale_s").value
-        self.resume_delay = self.get_parameter("resume_delay").value
+        params = params or {}
+        unknown = set(params) - set(DEFAULT_PARAMS)
+        if unknown:
+            raise ValueError(f"unknown settings: {sorted(unknown)}")
+        for key, default in {**DEFAULT_PARAMS, **params}.items():
+            self.declare_parameter(key, default)
+        p = {key: self.get_parameter(key).value for key in DEFAULT_PARAMS}
+        ip = p["robot_ip"]
+        self.use_force = p["force_stop"]
+        self.thr = p["threshold"]
+        self.hyst = p["hysteresis"]
+        self.stale = p["stale_s"]
+        self.resume_delay = p["resume_delay"]
+        self.p = p
         if self.use_force and self.thr < 0:
             raise ValueError("set -p threshold:=<value>, "
                              "or -p force_stop:=false to run without the sensor")
 
-        self.waypoints = [parse_waypoint(i, wp)
-                          for i, wp in enumerate(WAYPOINTS * REPEAT, start=1)]
+        self.waypoints = [parse_step(i, wp)
+                          for i, wp in enumerate(steps, start=1)]
 
         self.get_logger().info(f"connecting to {ip}")
         self.rc = RTDEControlInterface(ip)
@@ -130,6 +167,7 @@ class WaypointMove(Node):
         self._t_rt = time.monotonic()
 
         self.create_subscription(Int32, "arduino_force", self._on_force, 10)
+        self.gripper_pub = self.create_publisher(Int32, "gripper_cmd", 10)
         self.create_timer(0.02, self._tick)
         if self.use_force:
             self.get_logger().info(
@@ -141,6 +179,8 @@ class WaypointMove(Node):
     def _check_reachable(self):
         """Fail before moving if a pose has no IK solution or breaks limits."""
         for wp in self.waypoints:
+            if wp["move"] in ("gripper", "pause"):
+                continue
             if wp["move"] == "joints":
                 ok = self.rc.isJointsWithinSafetyLimits(wp["q"])
             else:
@@ -179,23 +219,57 @@ class WaypointMove(Node):
         return pos_err < ARRIVE_POS_M and rot_err < ARRIVE_ROT_RAD
 
     # ---- actions ---------------------------------------------------------
-    def _start_move(self):
+    def _start_step(self):
         wp = self.waypoints[self.idx]
+        if wp["move"] == "gripper" and not self._gripper_ready():
+            return
         self.get_logger().info(
-            f'[{self.idx + 1}/{len(self.waypoints)}] moving to {wp["name"]}')
+            f'[{self.idx + 1}/{len(self.waypoints)}] {wp["move"]}: {wp["name"]}')
+        if wp["move"] == "gripper":
+            self.gripper_pub.publish(Int32(data=wp["value"]))
+            self._pause(self.p["gripper_s"])
+            return
+        if wp["move"] == "pause":
+            self._pause(wp["seconds"])
+            return
         if wp["move"] == "joints":
-            ok = self.rc.moveJ(wp["q"], SPEED_J, ACC_J, True)
+            ok = self.rc.moveJ(wp["q"], wp["speed"] or self.p["speed_j"],
+                               self.p["acc_j"], True)
         elif wp["move"] == "pose":
-            ok = self.rc.moveJ_IK(wp["pose"], SPEED_J, ACC_J, True)
+            ok = self.rc.moveJ_IK(wp["pose"], wp["speed"] or self.p["speed_j"],
+                                  self.p["acc_j"], True)
         else:
-            ok = self.rc.moveL(wp["pose"], SPEED_L, ACC_L, True)
+            ok = self.rc.moveL(wp["pose"], wp["speed"] or self.p["speed_l"],
+                               self.p["acc_l"], True)
         if not ok:
             self._fault(f'move to {wp["name"]} rejected')
             return
         self.state = "MOVING"
 
+    def _gripper_ready(self):
+        """Is arduino_bridge listening on /gripper_cmd?
+
+        With the force stop on, the Arduino is part of the setup, so wait for
+        it (a lost command would leave the gripper and mass compensation in
+        the wrong state). Without it (URSim), warn and go on.
+        """
+        if self.gripper_pub.get_subscription_count() > 0:
+            return True
+        if self.use_force:
+            self.get_logger().warn(
+                "waiting for arduino_bridge to subscribe to /gripper_cmd",
+                throttle_duration_sec=2.0)
+            return False
+        self.get_logger().warn("no /gripper_cmd subscriber: gripper won't move")
+        return True
+
+    def _pause(self, seconds):
+        self.state = "PAUSE"
+        self.t_pause_end = time.monotonic() + seconds
+
     def _stop_motion(self):
-        if self.waypoints[self.idx]["move"] == "linear":
+        idx = min(self.idx, len(self.waypoints) - 1)
+        if self.waypoints[idx]["move"] == "linear":
             self.rc.stopL(DECEL_L)
         else:
             self.rc.stopJ(DECEL_J)
@@ -242,8 +316,7 @@ class WaypointMove(Node):
                 return
             wp = self.waypoints[self.idx]
             if self._reached(wp):
-                self.state = "PAUSE"
-                self.t_pause_end = time.monotonic() + PAUSE_SECONDS
+                self._pause(self.p["pause_s"])
             elif self.rc.isSteady():
                 self._fault(f'move to {wp["name"]} ended away from the target')
 
@@ -252,12 +325,12 @@ class WaypointMove(Node):
                 self.idx += 1
                 if self.idx >= len(self.waypoints):
                     self.state = "DONE"
-                    self.get_logger().info("all waypoints completed")
+                    self.get_logger().info("all steps completed")
                 else:
                     self.state = "WAIT"
 
         elif self.state == "WAIT" and self._force_ok():
-            self._start_move()
+            self._start_step()
 
     def shutdown(self):
         for call in (self._stop_motion, self.rc.stopScript,
@@ -268,11 +341,16 @@ class WaypointMove(Node):
                 pass
 
 
-def main():
+def run(steps, **params):
+    """Run `steps` (list of step dicts, see the top of this file).
+
+    params override DEFAULT_PARAMS, e.g. run(steps, robot_ip="127.0.0.1",
+    threshold=512); --ros-args -p ... on the command line overrides both.
+    """
     rclpy.init()
     node = None
     try:
-        node = WaypointMove()
+        node = WaypointMove(steps, params)
         while rclpy.ok() and node.state not in ("DONE", "FAULT"):
             rclpy.spin_once(node, timeout_sec=0.1)
     except (KeyboardInterrupt, ExternalShutdownException):
@@ -283,6 +361,10 @@ def main():
             node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
+
+
+def main():
+    run(WAYPOINTS * REPEAT)
 
 
 if __name__ == "__main__":

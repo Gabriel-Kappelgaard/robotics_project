@@ -4,7 +4,8 @@
 Arduino -> ROS: lines "corrected,raw" (force magnitude in mN) are published as
     Int32 on /arduino_force (corrected) and /arduino_force_raw (raw).
 ROS -> Arduino: Int32 messages on /gripper_cmd are written as "G<value>\\n".
-    G1 = gripper holds the rod, G0 = empty (the sketch adds the rod mass).
+    G1 = close the gripper (holds the rod), G0 = open (empty). The sketch
+    moves the gripper and switches the mass compensation.
 One node owns the serial port, so both directions live here.
 """
 import rclpy
