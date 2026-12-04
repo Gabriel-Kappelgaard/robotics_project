@@ -23,7 +23,9 @@ Each step is done in order, top to bottom. Kinds of steps:
         wait, in seconds
 
 A move can also have "speed" to override the speed below for that one step,
-e.g. {"name": "down", "pose": PICK, "linear": True, "speed": 0.03}.
+e.g. {"name": "down", "pose": PICK, "linear": True, "speed": 0.03}, and
+"force_stop": False to ignore the force for that move (lifting the rod: its
+weight comes on the sensor before the next tare).
 
 A straight-line move with "wiggle": True stops when the force reaches
 WIGGLE_THRESHOLD, twists the tool back and forth (wrist 3) and continues.
@@ -81,7 +83,7 @@ STEPS = [
     {"name": "above pick",     "pose": ABOVE_PICK},
     {"name": "down to pick",   "pose": PICK, "linear": True},
     {"name": "grab the rod",   "gripper": "close"},
-    {"name": "up from pick",   "pose": ABOVE_PICK, "linear": True},
+    {"name": "up from pick",   "pose": ABOVE_PICK, "linear": True, "force_stop": False},
     {"name": "zero with rod",  "tare": True},
 
     {"name": "above place",    "pose": ALIGN_HOLE},

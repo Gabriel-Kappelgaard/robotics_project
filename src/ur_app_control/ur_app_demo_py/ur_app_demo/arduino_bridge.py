@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bridge between an Arduino (serial) and ROS 2.
 
-Arduino -> ROS: lines "corrected,raw" (force in mN, pushing positive) are published as
+Arduino -> ROS: lines "corrected,raw" (signed force in mN) are published as
     Int32 on /arduino_force (corrected) and /arduino_force_raw (raw).
 ROS -> Arduino: Int32 messages on /gripper_cmd are written as "G<value>\\n".
     G1 = close the gripper (holds the rod), G0 = open (empty). The sketch

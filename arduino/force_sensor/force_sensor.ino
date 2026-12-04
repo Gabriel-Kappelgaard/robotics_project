@@ -3,9 +3,9 @@
   Streams the force on the gauge, with the load's own weight and inertia
   removed (corrected), and as measured (raw), in millinewtons (115200 baud):
       corrected_mN,raw_mN
-  Signed: pushing on the tool (contact) is positive, pulling (e.g. the
-  weight of a hanging load) is negative, so only contact reaches the
-  force stop and wiggle thresholds.
+  Signed: pushing along the gauge is positive, pulling (e.g. the weight of
+  a hanging load) is negative; a sideways hit on the rod bends the gauge
+  and can read either way. waypoints compares the size to its thresholds.
 
   Fusion: the BNO055 (IMUPLUS mode) gives gravity along the gauge axis from
   its orientation estimate, plus the arm's motion acceleration. The load

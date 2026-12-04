@@ -8,8 +8,8 @@ over RTDE: no ur_robot_driver and no MoveIt are needed (and ur_robot_driver
 must NOT be controlling the robot at the same time).
 
 Force stop: the node listens on /arduino_force (std_msgs/Int32 in mN, published by
-arduino_bridge). When the value reaches `threshold` the robot is stopped. Once
-it has stayed below `threshold - hysteresis` for `resume_delay` seconds, the
+arduino_bridge). The value is signed; when its size, in either direction,
+reaches `threshold` the robot is stopped. Once it has stayed below `threshold - hysteresis` for `resume_delay` seconds, the
 robot continues to the SAME waypoint.
 
 Run:
@@ -37,7 +37,9 @@ Each step has a "name" and ONE of:
 Gripper, tare and pause steps don't wait for a low force; moves do.
 
 Moves may add "speed" (rad/s for joint moves, m/s for linear moves) to
-override the default speed for that step.
+override the default speed for that step, and "force_stop": False to ignore
+the force thresholds for that move only (e.g. lifting the rod, whose weight
+comes on the sensor before it is tared; a dead sensor still stops it).
 
 Wiggle: a linear move with "wiggle": True (e.g. inserting the rod) stops when
 the force reaches `wiggle_threshold` (below `threshold`), twists the tool
@@ -131,12 +133,14 @@ def parse_step(i, wp):
     speed = wp.get("speed")
     if "joints" in wp:
         return {"name": name, "move": "joints", "speed": speed,
+                "force_stop": wp.get("force_stop", True),
                 "q": [math.radians(a) for a in wp["joints"]]}
     if wp.get("wiggle") and not ("pose" in wp and wp.get("linear")):
         raise ValueError(f'step {name}: "wiggle" needs a "pose" with "linear": True')
     if "pose" in wp:
         return {"name": name, "move": "linear" if wp.get("linear") else "pose",
                 "speed": speed, "pose": to_ur_pose(wp["pose"]),
+                "force_stop": wp.get("force_stop", True),
                 "wiggle": bool(wp.get("wiggle"))}
     if "gripper" in wp:
         if wp["gripper"] not in GRIPPER_CMD:
@@ -221,10 +225,13 @@ class WaypointMove(Node):
                 raise ValueError(f'waypoint {wp["name"]} is not reachable')
 
     def _force_ok(self):
+        """May the current move start: signal fresh and force low long enough?"""
         if not self.use_force:
             return True
         now = time.monotonic()
         fresh = self.force is not None and now - self.t_force <= self.stale
+        if not self.waypoints[self.idx]["force_stop"]:
+            return fresh
         return (fresh and self.t_clear is not None
                 and now - self.t_clear >= self.resume_delay)
 
@@ -314,6 +321,7 @@ class WaypointMove(Node):
 
     def _should_wiggle(self, force):
         return (self.use_force and self.state == "MOVING"
+                and self.waypoints[self.idx]["force_stop"]
                 and self.waypoints[self.idx].get("wiggle")
                 and self.wiggles < self.p["wiggle_max"]
                 and force >= self.p["wiggle_threshold"])
@@ -353,15 +361,17 @@ class WaypointMove(Node):
     def _on_force(self, msg):
         now = time.monotonic()
         self.force, self.t_force = msg.data, now
-        if msg.data >= self.thr - self.hyst:
+        size = abs(msg.data)   # signed: a sideways hit can read either way
+        if size >= self.thr - self.hyst:
             self.t_clear = None
         elif self.t_clear is None:
             self.t_clear = now
         # Stop here, not in the timer, to save up to one timer period.
         if (self.use_force and self.state in ("MOVING", "WIGGLE")
-                and msg.data >= self.thr):
+                and self.waypoints[self.idx]["force_stop"]
+                and size >= self.thr):
             self._force_stop("force over threshold")
-        elif self._should_wiggle(msg.data):
+        elif self._should_wiggle(size):
             self._start_wiggle()
 
     def _tick(self):

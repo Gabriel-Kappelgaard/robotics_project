@@ -113,7 +113,7 @@ STEPS = [
 | `"tare": True` | Publish on `/force_tare`; the bridge sends `T` and the Arduino zeroes the force sensor (about 1 s). Use it after the load on the sensor changes (rod lifted, rod released), with the arm still |
 | `"pause": 2.0` | Wait, in seconds |
 
-A move can add `"speed"` to override the speed for that step.
+A move can add `"speed"` to override the speed for that step, and `"force_stop": False` to ignore the force thresholds for that move only (used on "up from pick": the rod's weight comes on the sensor before the next tare; a dead sensor still stops it).
 
 **Wiggle** (for inserting the rod): a straight-line move with `"wiggle": True`
 stops when the force reaches `WIGGLE_THRESHOLD` (below `THRESHOLD`), twists
@@ -181,13 +181,13 @@ source install/setup.bash
 
 ## Force stop
 
-`waypoints` listens on `/arduino_force` (`std_msgs/Int32`, force in mN, pushing positive and pulling negative, from [the Arduino sketch](arduino/force_sensor/force_sensor.ino)). ROS parameters:
+`waypoints` listens on `/arduino_force` (`std_msgs/Int32`, signed force in mN, from [the Arduino sketch](arduino/force_sensor/force_sensor.ino)). ROS parameters:
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `robot_ip` | `192.168.1.254` | Robot or URSim address |
 | `force_stop` | `true` | `false` runs without the sensor |
-| `threshold` | none | Stop at this value or above (required when `force_stop` is on) |
+| `threshold` | none | Stop when the force reaches this size, in either direction (required when `force_stop` is on) |
 | `hysteresis` | `50` | Value must drop below `threshold - hysteresis` to resume |
 | `resume_delay` | `1.0` | Seconds the value must stay low before resuming |
 | `stale_s` | `0.5` | Stop if no sensor message arrives for this long |
