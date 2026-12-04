@@ -110,6 +110,7 @@ STEPS = [
 | `"pose": [...], "linear": True` | Move the tool there in a straight line |
 | `"joints": [...]` | Move to joint angles (degrees) |
 | `"gripper": "close"` / `"open"` | Publish `1` / `0` on `/gripper_cmd`; the bridge sends `G1` / `G0` to the Arduino, which moves the gripper and switches the mass compensation |
+| `"tare": True` | Publish on `/force_tare`; the bridge sends `T` and the Arduino zeroes the force sensor (about 1 s). Use it after the load on the sensor changes (rod lifted, rod released), with the arm still |
 | `"pause": 2.0` | Wait, in seconds |
 
 A move can add `"speed"` to override the speed for that step.
@@ -180,7 +181,7 @@ source install/setup.bash
 
 ## Force stop
 
-`waypoints` listens on `/arduino_force` (`std_msgs/Int32`, force magnitude in mN from [the Arduino sketch](arduino/force_sensor/force_sensor.ino)). ROS parameters:
+`waypoints` listens on `/arduino_force` (`std_msgs/Int32`, force in mN, pushing positive and pulling negative, from [the Arduino sketch](arduino/force_sensor/force_sensor.ino)). ROS parameters:
 
 | Parameter | Default | Meaning |
 |---|---|---|
@@ -206,7 +207,7 @@ emergency stop or lost connection ends the run; restart the node afterwards.
 |---|---|
 | `rtde_demo <ip>` | Small smoke test without ROS: nudge base, 5 cm up and back |
 | `rtde_joint_states` | Publishes `/joint_states` from RTDE (used by `view_rtde.launch.py`) |
-| `arduino_bridge` | Serial ⇄ ROS: `/arduino_force` (corrected) and `/arduino_force_raw` out, `/gripper_cmd` in (sent as `G1`/`G0`) |
+| `arduino_bridge` | Serial ⇄ ROS: `/arduino_force` (corrected) and `/arduino_force_raw` out, `/gripper_cmd` in (sent as `G1`/`G0`), `/force_tare` in (sent as `T`) |
 
 ---
 

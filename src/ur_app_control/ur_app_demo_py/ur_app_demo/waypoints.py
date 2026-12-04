@@ -29,7 +29,12 @@ Each step has a "name" and ONE of:
     "gripper": "close" or "open". Publishes 1 / 0 on /gripper_cmd;
                arduino_bridge sends it to the Arduino, which moves the gripper
                and switches the mass compensation (1 = holding the rod).
+    "tare":    True. Publishes on /force_tare; the Arduino zeroes the force
+               sensor. Use it whenever the load on the sensor changes (after
+               lifting the rod, after releasing it), with the arm still.
     "pause":   seconds to wait
+
+Gripper, tare and pause steps don't wait for a low force; moves do.
 
 Moves may add "speed" (rad/s for joint moves, m/s for linear moves) to
 override the default speed for that step.
@@ -53,7 +58,7 @@ from rclpy.node import Node
 from rtde_control import RTDEControlInterface
 from rtde_receive import RTDEReceiveInterface
 from scipy.spatial.transform import Rotation
-from std_msgs.msg import Int32
+from std_msgs.msg import Empty, Int32
 
 
 # ---------------------------------------------------------------------------
@@ -75,6 +80,7 @@ SPEED_L, ACC_L = 0.10, 0.20    # m/s, m/s^2       linear moves (moveL)
 DECEL_J, DECEL_L = 2.0, 2.0    # rad/s^2, m/s^2   used when the force stop hits
 PAUSE_SECONDS = 0.5            # pause at each waypoint
 GRIPPER_SECONDS = 1.0          # wait after a gripper step for it to open/close
+TARE_SECONDS = 2.0             # wait after a tare step (the Arduino needs ~1 s)
 WIGGLE_SPEED, WIGGLE_ACC = 1.0, 2.0   # rad/s, rad/s^2 wrist 3 during a wiggle
 # ---------------------------------------------------------------------------
 
@@ -90,6 +96,7 @@ DEFAULT_PARAMS = {
     "speed_l": SPEED_L, "acc_l": ACC_L,
     "pause_s": PAUSE_SECONDS,
     "gripper_s": GRIPPER_SECONDS,
+    "tare_s": TARE_SECONDS,
     "wiggle_threshold": -1,    # mN, required when a step has "wiggle": True
     "wiggle_angle": 5.0,       # degrees each way
     "wiggle_cycles": 3,
@@ -116,6 +123,7 @@ def to_ur_pose(pose):
 
 
 GRIPPER_CMD = {"close": 1, "open": 0}   # /gripper_cmd: 1 = holding the rod
+NOT_MOVES = ("gripper", "tare", "pause")   # steps that don't move the robot
 
 
 def parse_step(i, wp):
@@ -135,10 +143,12 @@ def parse_step(i, wp):
             raise ValueError(f'step {name}: "gripper" must be "open" or "close"')
         return {"name": name, "move": "gripper",
                 "value": GRIPPER_CMD[wp["gripper"]]}
+    if wp.get("tare"):
+        return {"name": name, "move": "tare"}
     if "pause" in wp:
         return {"name": name, "move": "pause", "seconds": float(wp["pause"])}
     raise ValueError(
-        f'step {name}: needs one of "joints", "pose", "gripper" or "pause"')
+        f'step {name}: needs one of "joints", "pose", "gripper", "tare" or "pause"')
 
 
 class WaypointMove(Node):
@@ -188,6 +198,7 @@ class WaypointMove(Node):
 
         self.create_subscription(Int32, "arduino_force", self._on_force, 10)
         self.gripper_pub = self.create_publisher(Int32, "gripper_cmd", 10)
+        self.tare_pub = self.create_publisher(Empty, "force_tare", 10)
         self.create_timer(0.02, self._tick)
         if self.use_force:
             self.get_logger().info(
@@ -199,7 +210,7 @@ class WaypointMove(Node):
     def _check_reachable(self):
         """Fail before moving if a pose has no IK solution or breaks limits."""
         for wp in self.waypoints:
-            if wp["move"] in ("gripper", "pause"):
+            if wp["move"] in NOT_MOVES:
                 continue
             if wp["move"] == "joints":
                 ok = self.rc.isJointsWithinSafetyLimits(wp["q"])
@@ -241,13 +252,19 @@ class WaypointMove(Node):
     # ---- actions ---------------------------------------------------------
     def _start_step(self):
         wp = self.waypoints[self.idx]
-        if wp["move"] == "gripper" and not self._gripper_ready():
+        if wp["move"] == "gripper" and not self._bridge_ready(self.gripper_pub):
+            return
+        if wp["move"] == "tare" and not self._bridge_ready(self.tare_pub):
             return
         self.get_logger().info(
             f'[{self.idx + 1}/{len(self.waypoints)}] {wp["move"]}: {wp["name"]}')
         if wp["move"] == "gripper":
             self.gripper_pub.publish(Int32(data=wp["value"]))
             self._pause(self.p["gripper_s"])
+            return
+        if wp["move"] == "tare":
+            self.tare_pub.publish(Empty())
+            self._pause(self.p["tare_s"])
             return
         if wp["move"] == "pause":
             self._pause(wp["seconds"])
@@ -266,21 +283,22 @@ class WaypointMove(Node):
             return
         self.state = "MOVING"
 
-    def _gripper_ready(self):
-        """Is arduino_bridge listening on /gripper_cmd?
+    def _bridge_ready(self, pub):
+        """Is arduino_bridge listening on this publisher's topic?
 
         With the force stop on, the Arduino is part of the setup, so wait for
-        it (a lost command would leave the gripper and mass compensation in
-        the wrong state). Without it (URSim), warn and go on.
+        it (a lost command would leave the gripper, mass compensation or tare
+        in the wrong state). Without it (URSim), warn and go on.
         """
-        if self.gripper_pub.get_subscription_count() > 0:
+        if pub.get_subscription_count() > 0:
             return True
+        topic = pub.topic_name
         if self.use_force:
             self.get_logger().warn(
-                "waiting for arduino_bridge to subscribe to /gripper_cmd",
+                f"waiting for arduino_bridge to subscribe to {topic}",
                 throttle_duration_sec=2.0)
             return False
-        self.get_logger().warn("no /gripper_cmd subscriber: gripper won't move")
+        self.get_logger().warn(f"no {topic} subscriber: skipped")
         return True
 
     def _pause(self, seconds):
@@ -381,7 +399,9 @@ class WaypointMove(Node):
                 else:
                     self.state = "WAIT"
 
-        elif self.state == "WAIT" and self._force_ok():
+        elif self.state == "WAIT" and (
+                self.waypoints[self.idx]["move"] in NOT_MOVES
+                or self._force_ok()):
             self._start_step()
 
     def shutdown(self):

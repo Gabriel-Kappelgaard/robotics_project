@@ -16,6 +16,9 @@ Each step is done in order, top to bottom. Kinds of steps:
     {"name": "...", "pose": [...], "linear": True}
         same, but in a straight line (use this to go down and up)
     {"name": "...", "gripper": "close"}   or   "open"
+    {"name": "...", "tare": True}
+        zero the force sensor; do it whenever the load on it changes (rod
+        lifted, rod released), with the arm still and nothing touching it
     {"name": "...", "pause": 2.0}
         wait, in seconds
 
@@ -79,10 +82,12 @@ STEPS = [
     {"name": "down to pick",   "pose": PICK, "linear": True},
     {"name": "grab the rod",   "gripper": "close"},
     {"name": "up from pick",   "pose": ABOVE_PICK, "linear": True},
+    {"name": "zero with rod",  "tare": True},
 
     {"name": "above place",    "pose": ALIGN_HOLE},
     {"name": "down to place",  "pose": INSERTED_IN_HOLE, "linear": True, "wiggle": True, "speed": 0.005},
     {"name": "release the rod", "gripper": "open"},
+    {"name": "zero empty",     "tare": True},
     {"name": "up from place",  "pose": ABOVE_HOLE, "linear": True},
     {"name": "home",           "pose": HOME},
 ]

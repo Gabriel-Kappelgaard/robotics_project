@@ -1,20 +1,26 @@
 /*
   Uno R3: HX711 strain gauge + BNO055.
-  Streams the force magnitude on the gauge, with the load's own weight and
-  inertia removed (corrected), and as measured (raw), in millinewtons
-  (115200 baud):
+  Streams the force on the gauge, with the load's own weight and inertia
+  removed (corrected), and as measured (raw), in millinewtons (115200 baud):
       corrected_mN,raw_mN
+  Signed: pushing on the tool (contact) is positive, pulling (e.g. the
+  weight of a hanging load) is negative, so only contact reaches the
+  force stop and wiggle thresholds.
 
   Fusion: the BNO055 (IMUPLUS mode) gives gravity along the gauge axis from
-  its orientation estimate, plus the arm's motion acceleration. The mass
-  hanging below the gauge times their sum is the force the load itself puts
-  on the gauge, so it is subtracted. The gripper is on the gauge at tare, so
-  for it only the change from the tare pose is subtracted.
+  its orientation estimate, plus the arm's motion acceleration. The load
+  hanging below the gauge is zeroed at tare, so the mass times the change in
+  that acceleration since the tare is the force the load itself adds, and it
+  is subtracted.
 
-  Commands in (from arduino_bridge, /gripper_cmd):
-      G1   close the gripper (it now holds the rod)
-      G0   open the gripper (it is now empty)
-  Both move the gripper servo and switch the mass used for the correction.
+  Commands in (from arduino_bridge):
+      G1   close the gripper (it now holds the rod)      /gripper_cmd 1
+      G0   open the gripper (it is now empty)            /gripper_cmd 0
+      T    tare: zero the gauge and the acceleration     /force_tare
+  G moves the gripper servo and switches the mass used for the correction.
+  Tare whenever the load hanging on the gauge changes (rod lifted, rod
+  released), with the arm still and nothing touching the tool. Streaming
+  pauses for about a second while it tares.
 
   The BNO055 z axis must be aligned with the strain gauge axis.
 */
@@ -44,14 +50,15 @@ Servo gripper;
 Adafruit_BNO055 bno(55, BNO_ADDR, &Wire);
 float acc_tare;  // axial acceleration at tare, m/s^2
 
-// Acceleration the load feels along the gauge axis, m/s^2.
+// Acceleration the load feels along the gauge axis, m/s^2, in the gauge's
+// sign (the gauge reads a hanging weight as negative).
 // The BNO055 fusion splits it into gravity (from orientation) + motion.
-// If moving the arm without contact makes the reading worse, return
-// -(gravity + motion) instead.
+// Negated because the BNO055 z axis points the other way: with +(gravity +
+// motion) the correction added the rod's weight instead of removing it.
 float getAxialAcceleration() {
   float gravity = bno.getVector(Adafruit_BNO055::VECTOR_GRAVITY).z();
   float motion  = bno.getVector(Adafruit_BNO055::VECTOR_LINEARACCEL).z();
-  return gravity + motion;
+  return -(gravity + motion);
 }
 
 void setGripper(bool close) {
@@ -59,10 +66,23 @@ void setGripper(bool close) {
   m = GRIPPER_MASS + (close ? ROD_MASS : 0.0f);
 }
 
-// Handles "G<0|1>" lines from the bridge; other characters are skipped.
+// Zero the gauge and the acceleration at the current pose and load.
+// Keep the arm still and nothing touching the tool.
+void tare(int samples) {
+  strain_gauge.tare(samples);
+  acc_tare = 0;
+  for (int i = 0; i < 20; i++) {
+    acc_tare += getAxialAcceleration() / 20;
+    delay(10);
+  }
+}
+
+// Handles "G<0|1>" and "T" lines from the bridge; other characters are skipped.
 void readCommands() {
   while (Serial.available()) {
-    if (Serial.read() == 'G') setGripper(Serial.parseInt() != 0);
+    char c = Serial.read();
+    if (c == 'G') setGripper(Serial.parseInt() != 0);
+    else if (c == 'T') tare(10);
   }
 }
 
@@ -81,23 +101,18 @@ void setup() {
   strain_gauge.set_scale(F_CAL_FACTOR);
 
   delay(500);  // let both sensors settle, keep the arm still and the gripper empty
-  strain_gauge.tare(20);
-  acc_tare = 0;
-  for (int i = 0; i < 20; i++) {
-    acc_tare += getAxialAcceleration() / 20;
-    delay(10);
-  }
+  tare(20);
 }
 
 void loop() {
   readCommands();
   if (!strain_gauge.is_ready()) return;  // runs at the HX711 rate (10 or 80 Hz)
 
-  // The tare removed GRIPPER_MASS * acc_tare; the rod was not there at tare.
-  float load = m * getAxialAcceleration() - GRIPPER_MASS * acc_tare;
+  // The tare zeroed the load's force at acc_tare; remove only the change.
+  float load = m * (getAxialAcceleration() - acc_tare);
   float raw = strain_gauge.get_units(1);
   float force = raw - load;
-  Serial.print(lround(fabs(force) * 1000));
+  Serial.print(lround(force * 1000));
   Serial.print(',');
-  Serial.println(lround(fabs(raw) * 1000));
+  Serial.println(lround(raw * 1000));
 }
