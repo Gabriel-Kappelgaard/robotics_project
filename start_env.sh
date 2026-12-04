@@ -2,10 +2,10 @@
 # Start the whole UR test environment (ur_rtde, no MoveIt) in one tmux session.
 # Usage: ./start_env.sh [ursim|real] [--build] [--no-arduino]
 #   ursim        : URSim in docker (container "ursim", host networking)
-#   real         : physical UR5e, set ROBOT_IP=<ip>
+#   real         : physical robot, set ROBOT_IP=<ip>
 #   --build      : colcon build the workspace first
 #   --no-arduino : skip arduino_bridge and run waypoints with force_stop:=false
-# Env overrides: ROBOT_IP, PORT (Arduino serial port), THRESHOLD, WS (workspace)
+# Env overrides: UR_TYPE (ur3e, ur5e, ur10e, ...; default ur5e), ROBOT_IP, PORT (Arduino serial port), THRESHOLD, WS (workspace)
 # Stop everything: tmux kill-session -t ur
 set -euo pipefail
 
@@ -23,6 +23,7 @@ done
 WS="${WS:-$HOME/robotics_project}"
 PORT="${PORT:-/dev/ttyACM0}"
 THRESHOLD="${THRESHOLD:-512}"
+UR_TYPE="${UR_TYPE:-ur5e}"
 SESSION=ur
 
 case "$MODE" in
@@ -103,7 +104,7 @@ if [[ "$MODE" == "ursim" ]]; then
 fi
 
 # 2. RViz view: joint states read over RTDE (read-only, safe alongside motion)
-win view 3 "ros2 launch ur_app_demo view_rtde.launch.py robot_ip:=$ROBOT_IP"
+win view 3 "ros2 launch ur_app_demo view_rtde.launch.py robot_ip:=$ROBOT_IP ur_type:=$UR_TYPE"
 
 # 3. Arduino bridge (top), live sensor echo (bottom), force plot
 if $ARDUINO; then
