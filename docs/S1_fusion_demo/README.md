@@ -57,7 +57,7 @@ python3 docs/S1_fusion_demo/run.py
 ```bash
 python3 docs/S1_fusion_demo/analyze.py
 ```
-4. 🎥 Video: robot moving + rqt_plot side by side (one 100 % run): recorded and uploaded by the user, 2026-12-05 (not in the repo). Link: _(fill in)_
+4. 🎥 Video: robot moving + rqt_plot side by side (one 100 % run): recorded and uploaded by the user, 2026-12-05 (not in the repo). Stored on the user's drive.
 5. Safety re-check (below).
 
 ## Results
@@ -123,5 +123,4 @@ Filter trade-off (offline, 6 runs at 100 %):
 
 - Remove the unused correction + masses from the sketch (later, with the next reflash).
 - IMU bias −0.23 m/s² on y → corrected ≈ −0.08 N at rest (not removed).
-- Video link in Method step 4.
-- Safety re-check after the bridge change: not done yet.
+- ✅ Safety re-check done 2026-12-05 (firmware + bridge `d2809ae`): force stop, stale signal, rod lift.

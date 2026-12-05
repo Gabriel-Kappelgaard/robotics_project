@@ -125,4 +125,4 @@ python3 docs/C2_imu_calibration/calibrate.py
 - M in the sketch: not needed for the correction (gauge ∥ IMU y within 0.4°); only if S1 compares IMU with robot motion.
 - Optional: repeat at 100 % slider (1.0 m/s², 6× the signal) to tighten the scale.
 - Bias not calibrated (user choice): matters for the gravity part of the correction (C6 saw −0.25 m/s² on y → 0.08 N at 0.336 kg).
-- Safety re-check after flashing (firmware loop changed): push > 5 N stops, USB unplugged stops, lifting the rod doesn't trip.
+- ✅ Safety re-check done 2026-12-05 (firmware + bridge `d2809ae`): force stop, stale signal, rod lift.

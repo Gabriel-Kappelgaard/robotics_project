@@ -86,10 +86,8 @@ Every calibration (C1, C2, C3, C5) reports:
 
 - C1: ⚠️ **redo all force thresholds** (insert zones, stop/contact, `threshold`) after changing the units.
 - C1: **HX711 runs at ~10 Hz** (P1, 11.6 samples/s); 80 Hz mode? → needed for stopping distance (Y2).
-- Safety re-check (force stop trips, FAULT on lost link) after **force-related changes only** (C1, C3, C6, S1).
-- C6 and C3 are calibrated on the **raw** force only; corrected (raw − m·a_y) is for the fusion and is checked in S1.
-- S1 hint (from C3): with the gauge axis vertical, raw +3.29 N while the IMU read a_y ≈ −9.82 m/s² → the correction's sign may be inverted (would read ≈ 2·m·g at rest). Check in S1.
-- S1 from C2: sign confirmed with motion → **`corrected = raw + m·a_y`**; low-pass a_y (gripper vibration ±1–2 m/s²) and match the gauge's ~170 ms extra lag ([C2](C2_imu_calibration/README.md#decision--values)).
+- Safety re-check (force stop trips, FAULT on lost link) after **force-related changes only**. ✅ Done 2026-12-05 after C1, C3, C6, S1 (`d2809ae`).
+- C6 and C3 are calibrated on the **raw** force only; corrected (`raw + m·a_y`, in the bridge) is for the fusion and is checked in S1.
 
 ---
 
@@ -97,7 +95,7 @@ Every calibration (C1, C2, C3, C5) reports:
 
 | ID | Topic | Method | Pass criterion | Plots | Status |
 |---|---|---|---|---|---|
-| S1 | **Sensor fusion demo** (standalone experiment, not in pick/insert) | Free moves along TCP x, y, z, no contact | Raw ≠ corrected along TCP x (gauge axis, corr ≤ 0.5·raw rms); raw ≈ corrected along y, z (peak < 25 % of x raw peak) | raw / corrected / accel vs time, x / y / z move | ✅ pass 3/3 at 100 %; correction in the bridge (`raw + m·a_y`, a_y Butterworth 2 Hz + 40 ms), `/arduino_force_inertia`; gauge axis = **tool x** (C2) → x/y roles swapped; z move added; 100 %: x ✅ (corr/raw 0.11–0.17), y ✅ (< 30 mN), z 43–71 mN (< 25 % of x raw peak, user rule); video + safety re-check open ([notes](S1_fusion_demo/README.md)) |
+| S1 | **Sensor fusion demo** (standalone experiment, not in pick/insert) | Free moves along TCP x, y, z, no contact | Raw ≠ corrected along TCP x (gauge axis, corr ≤ 0.5·raw rms); raw ≈ corrected along y, z (peak < 25 % of x raw peak) | raw / corrected / accel vs time, x / y / z move | ✅ pass 3/3 at 100 %; correction in the bridge (`raw + m·a_y`, a_y Butterworth 2 Hz + 40 ms), `/arduino_force_inertia`; gauge axis = **tool x** (C2) → x/y roles swapped; z move added; 100 %: x ✅ (corr/raw 0.11–0.17), y ✅ (< 30 mN), z 43–71 mN (< 25 % of x raw peak, user rule); video (user's drive) + safety re-check ✅ ([notes](S1_fusion_demo/README.md)) |
 | S2 | **Distance sensor + Kalman** | Sensor measures rod protrusion on the insertion side (target **25 mm**). Kalman filter fuses sensor + robot y → insertion length | Final protrusion 25 mm ± tolerance (TBD); Kalman estimate less noisy than sensor alone | sensor / robot y / Kalman estimate vs time | ⬜ |
 | S3 | **Insert zones** (threshold + speed vs y) | Tune `INSERT_ZONES` on the robot, from equal values to per-zone | Inserts without FAULT, N/N tries | force + speed vs y with zone bounds | ⬜ |
 | S4 | **Regrip** (find rod end by Δforce) | Move gripper along rod / toward end, detect force step, set rod end position; regrip at fixed offset | End found within ±1 mm, N/N tries | force vs position with detected step | ✅ done: hand-over-hand regrip loop works; end = push < 2 N over first 25 mm (hit step only ≤ 1 N); final push to taught stop; slow face zone fixed the search ([notes](S4_regrip/README.md)) |

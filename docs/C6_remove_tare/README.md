@@ -109,6 +109,6 @@ One run, gauge axis horizontal, gripper empty, firmware `F_OFFSET = 0` (2026-12-
 ## Open
 
 - IMU y bias −0.25 m/s² → C2.
-- Safety re-check: after flashing C3's mass.
+- ✅ Safety re-check done 2026-12-05 (firmware + bridge `d2809ae`): force stop, stale signal, rod lift.
 - Re-check `F_OFFSET` after any mechanical change to the gauge or gripper.
 - Offset drift over days: one `horiz` run at the start of each robot day (no reflash unless > 0.1 N).

@@ -58,7 +58,7 @@
 
 ## Open
 
-- Safety re-check result (first robot run in N).
+- ✅ Safety re-check done 2026-12-05 (firmware + bridge `d2809ae`): force stop, stale signal, rod lift.
 - Offset in this mounting (bench: 320659 counts) → C6 (needs raw counts out of the firmware).
 - HX711 80 Hz mode → Y2.
 - Noise at rest with 0.01 N steps: σ ≈ 3 mN is below one step → quantised; if C2/S1 need finer noise data, use 3 decimals.

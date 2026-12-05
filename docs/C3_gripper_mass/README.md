@@ -52,4 +52,4 @@ One 10 s reading, gripper empty, gauge axis vertical (pose set by the user), C6 
 
 ## Open
 
-- Flash the new `GRIPPER_MASS`; safety re-check (C6 + C3).
+- ✅ Safety re-check done 2026-12-05 (firmware + bridge `d2809ae`): force stop, stale signal, rod lift.
