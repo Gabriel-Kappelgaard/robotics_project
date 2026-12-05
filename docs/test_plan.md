@@ -58,7 +58,7 @@ graph LR
 
 | ID | Topic | Why | Done when | Status |
 |---|---|---|---|---|
-| P1 | **Logging + plot tool** | Every topic needs time-aligned robot + Arduino data. Build once, reuse (first use: C1) | One command records a short run; one script plots it | ⬜ |
+| P1 | **Logging + plot tool** | Every topic needs time-aligned robot + Arduino data. Build once, reuse (first use: C1) | One command records a short run; one script plots it | 🟨 built + mock-tested, check on robot ([notes](P1_logging_tool/README.md)) |
 
 - RTDE link drops (10–17 / 2 min) **won't be fixed** → do **many short runs**; the tool should flag runs with a drop (gap in robot timestamp) so they can be discarded.
 - WSL clock runs ~6 % fast → use one clock (robot timestamp) for everything.
@@ -86,7 +86,7 @@ Every calibration (C1, C2, C3, C5) reports:
 | C6 | **Remove tare** | Replace `T` / `/force_tare` / `"tare"` steps with fixed calibrated zero + known mass (C1, C3) | Force reads ≈ 0 with no contact, empty and with rod, without tare | force at rest per state | ⬜ |
 
 - C1: ⚠️ **redo all force thresholds** (insert zones, stop/contact, `threshold`) after changing the units.
-- C1: find the **HX711 rate** (10 or 80 Hz) → needed for stopping distance (Y2).
+- C1: **HX711 runs at ~10 Hz** (P1, 11.6 samples/s); 80 Hz mode? → needed for stopping distance (Y2).
 - Safety re-check (force stop trips, FAULT on lost link) after **force-related changes only** (C1, C3, C6, S1).
 
 ---
