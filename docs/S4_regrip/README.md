@@ -78,9 +78,6 @@ Regrips 3–8 (`REGRIP_ZONES`): one zone, 30 mm/s, contact 6 N, threshold 8 N, i
 
 ## Open
 
-- Narrow the face zone (±10 mm now) to 3 mm before / 5 mm after.
-- Final distance stop 0.035 is a shifted raw reading (sensor non-linear close in); y stops first in practice.
 - N/N runs for the pass; record which regrip was empty and the final y / distance.
-- Short rods: a gripped push near the end may read < 2 N → false "empty" (then servo feedback).
 - Pushes shorter than `EMPTY_AFTER_MM` are not checked.
 - Insert zones otherwise still to tune in S3.
