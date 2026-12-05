@@ -42,7 +42,7 @@ const float F_CAL_FACTOR = -20934.0f;
 // docs/C6_remove_tare. 0 = not measured yet: raw then reads counts / F_CAL_FACTOR.
 const long  F_OFFSET     = -306973;   // C6, 2026-12-05 (raw +14.664 N with offset 0)
 const float GRIPPER_MASS = 0.336f;    // kg below the gauge, C3 2026-12-05 (raw 3.29 N / g)
-const float ROD_MASS     = 0.1f;      // kg, not measured (C3 measured the gripper only)
+const float ROD_MASS     = 0.060f;    // kg, kitchen scale (2 rods, 60 g each), C3 2026-12-05
 
 float m = GRIPPER_MASS;  // kg currently below the gauge
 

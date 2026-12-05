@@ -2,7 +2,7 @@
 
 ## Goal
 
-- Mass below the gauge (gripper) and of the rod, for `corrected = raw − m·a_y` ([C6](../C6_remove_tare/README.md)).
+- Mass below the gauge (gripper) and of the rod, from the **raw** force (corrected is for the fusion, S1).
 - Pass: repeat runs agree within **±5 %** of their mean.
 
 ## Ideas considered
@@ -41,18 +41,15 @@ One 10 s reading, gripper empty, gauge axis vertical (pose set by the user), C6 
 | raw mean | **+3.290 N** (n = 106, 10.6 Hz) |
 | m = \|raw\| / g | **335.5 g** |
 | Noise σ | 0.0 mN: every sample read 3.29 → below the 0.01 N step; resolution ±5 mN → **±0.5 g** |
-| Rod | not measured (`ROD_MASS` stays 0.1 kg) |
+| Rod | **60 g**, kitchen scale (2 rods weighed, user) |
 
 - Takeaway: the gripper is 336 g, not the 0.5 kg guess.
-- Sign: raw is **positive** in this pose, while the IMU read a_y ≈ −9.82 m/s² in the same kind of pose (C6 flash check) → `corrected = raw − m·a_y` adds the weight instead of removing it (see Open).
 
 ## Decision / values
 
-- `GRIPPER_MASS` = **0.336 kg** (was 0.5, guessed). `ROD_MASS` = 0.1 kg unchanged (not measured).
+- `GRIPPER_MASS` = **0.336 kg** (was 0.5, guessed). `ROD_MASS` = **0.060 kg** (was 0.1, guessed), kitchen scale.
 - Order: C6 (done) → C3 (uses its zero).
 
 ## Open
 
-- ⚠️ **Correction sign**: expected corrected ≈ 2·m·g ≈ 6.6 N at rest with the gauge axis vertical (> 5 N stop). Decide the fix before running `main.py`.
-- `ROD_MASS` not measured (`measure.py rod`, if needed).
-- Safety re-check (C6 + C3) after the sign is settled and the sketch is flashed.
+- Flash the new `GRIPPER_MASS`; safety re-check (C6 + C3).

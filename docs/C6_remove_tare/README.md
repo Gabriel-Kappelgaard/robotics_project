@@ -2,8 +2,8 @@
 
 ## Goal
 
-- No tare anywhere: fixed, calibrated gauge zero (`F_OFFSET`) + full gravity term, `corrected = raw − m·a_y`.
-- Pass: corrected force at rest, no contact, **|mean| < 0.1 N** (2 % of `THRESHOLD` 5 N), empty and with rod, gauge axis horizontal / down / up.
+- No tare anywhere: fixed, calibrated gauge zero (`F_OFFSET`); firmware correction becomes `corrected = raw − m·a_y` (full gravity term).
+- Pass: **raw** force ≈ 0 at rest, no contact, gauge axis horizontal (user, 2026-12-05). Corrected is not used for calibration (it is for the fusion, S1).
 
 ## Ideas considered
 
@@ -84,7 +84,7 @@ One run, gauge axis horizontal, gripper empty, firmware `F_OFFSET = 0` (2026-12-
 
 - Takeaway: zero is stable within the run (noise σ 4.9 mN, quantised to the 0.01 N steps).
 - The pose was correct (user) → the −0.25 m/s² is **IMU bias** along y → C2.
-- Pass is judged on **raw** only. Corrected is left out of C6 (it carries the IMU bias, and the mass is still a guess).
+- Pass is judged on **raw** only; corrected has a different purpose (fusion, S1) and is not used for calibration.
 
 ## Decision / values
 
@@ -104,11 +104,11 @@ One run, gauge axis horizontal, gripper empty, firmware `F_OFFSET = 0` (2026-12-
 
 - Bridge + `main.py` on a free move: push the rod by hand **> 5 N** → robot stops; release → resumes.
 - Pull the Arduino USB during a move → stale signal (`stale_s` 0.5 s) → robot stops.
-- New: `"up from pick"` now has the force stop: lifting the rod must **not** trip it (corrected stays ≈ 0). If it trips → mass or sign wrong (see C3 Open).
+- New: `"up from pick"` now has the force stop: lifting the rod must **not** trip it. If it trips → check the correction in S1.
 
 ## Open
 
-- IMU y bias −0.25 m/s² → C2; it gives corrected ≈ +0.12 N at rest (0.5 kg).
-- Safety re-check: after C3 and the correction-sign fix (see C3 Open).
+- IMU y bias −0.25 m/s² → C2.
+- Safety re-check: after flashing C3's mass.
 - Re-check `F_OFFSET` after any mechanical change to the gauge or gripper.
 - Offset drift over days: one `horiz` run at the start of each robot day (no reflash unless > 0.1 N).
