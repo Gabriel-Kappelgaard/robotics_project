@@ -199,24 +199,35 @@ One row per change, newest last. Slider 60 % unless noted. Before = Y1 20:23 (97
 
 - `LINEAR_ACC` is also the push's `speedL` acceleration (20–30 mm/s → no practical change).
 
+### Search statistics, all runs (old Y4)
+
+![search offsets](plots/search_offsets.png)
+
+- Script: [search_stats.py](search_stats.py) (reads every run's `events.csv`).
+- Face search found the hole within **−0.2…+0.8 mm** of the taught x/z; hole 1 mean (+0.13, +0.18) mm over 15 runs, i.e. within one 0.25 mm grid step. No consistent offset → correcting `ALIGN_HOLE` (idea H) gains nothing; the spread comes from bent rods (user).
+- Slides per contact: median **6 → 2** (Y1 → final settings), but many more contacts: fins inside the hole, not the face, now cause most searches.
+- A few contacts still need 10–30 slides → the search is the unreliable part (see Open / discussion).
+
 ## Decision / values
 
 | Value | Old | New |
 |---|---|---|
 | `SEARCH_ROT_DEG` | 0.5° | 0 ❌ → 0.25° ❌ → 0.5° |
-| Hole zone speed | 20 mm/s | 10 → 5 → 7.5 → 10 mm/s (to verify) |
-| `RESUME_DELAY` (new in `main.py`) | 1.0 s | 0.3 s (to verify) |
-| `PAUSE_AFTER_MOVE` | 0.1 s | 0.05 s (to verify) |
-| `SEARCH_RESET_MM` | 1.0 mm | 0.3 mm (to verify) |
-| Long regrip speed (`REGRIP_ZONES`) | 30 mm/s | 45 mm/s (to verify) |
-| Search feed inside the hole (`waypoints.py`) | 0.25 mm in below threshold, else hold | in below contact, hold to threshold, back off 0.25 mm at threshold (to verify) |
-| `GRIPPER_TIME` | 1.0 s | 0.3 s (to verify) |
-| `JOINT_ACC`, `LINEAR_ACC` | 1.0 rad/s², 0.6 m/s² | 2.0 rad/s², 1.2 m/s² (to verify) |
+| Hole zone speed | 20 mm/s | 10 → 5 → 7.5 → 10 mm/s ✅ (DONE 21:34 / 21:40, Y3 22:23) |
+| `RESUME_DELAY` (new in `main.py`) | 1.0 s | 0.3 s ✅ (DONE 21:34 / 21:40, Y3 22:23) |
+| `PAUSE_AFTER_MOVE` | 0.1 s | 0.05 s ✅ (DONE 21:34 / 21:40, Y3 22:23) |
+| `SEARCH_RESET_MM` | 1.0 mm | 0.3 mm ✅ (DONE 21:34 / 21:40, Y3 22:23) |
+| Long regrip speed (`REGRIP_ZONES`) | 30 mm/s | 45 mm/s ✅ (DONE 21:34 / 21:40, Y3 22:23) |
+| Search feed inside the hole (`waypoints.py`) | 0.25 mm in below threshold, else hold | in below contact, hold to threshold, back off 0.25 mm at threshold ✅ (DONE 21:34 / 21:40, Y3 22:23) |
+| `GRIPPER_TIME` | 1.0 s | 0.3 s ✅ (DONE 21:34 / 21:40, Y3 22:23) |
+| `JOINT_ACC`, `LINEAR_ACC` | 1.0 rad/s², 0.6 m/s² | 2.0 rad/s², 1.2 m/s² ✅ (DONE 21:34 / 21:40, Y3 22:23) |
 | Hole zone contact / threshold (`INSERT_ZONES[-1]`, `SHORT_REGRIP_ZONES`) | 4 / 5.5 N | 5 / 6.5 N ❌ → back to 4 / 5.5 N (20:47) |
-| `SETTLE_SECONDS` (`waypoints.py`) | 0.1 s | 0.2 s (to verify) |
+| `SETTLE_SECONDS` (`waypoints.py`) | 0.1 s | 0.2 s ✅ (DONE 21:34 / 21:40, Y3 22:23) |
 | Search centre in the hole (`waypoints.py`) | re-centred on the last offset at each new contact | kept (zones with `search_step_mm`: hole zone, regrips) |
 
 ## Open
 
-- No-feed search slides aren't force-limited (S4 "no backoff"): 17 N seen at 20:41.
-- C (leave the slow zone after the face search): to agree; C2 dropped.
+- Closed 2026-12-05 (user): no more robot runs in this project. Next steps → [test plan §7](../test_plan.md#7-discussion--next-steps).
+- No-feed search slides aren't force-limited (S4 "no backoff"): 17 N seen at 20:41; Y3 run peaks 9.5–11.8 N vs 5–8 N thresholds.
+- Idea C (leave the slow zone after the face search, ~8 s): not built, next step.
+- Ideas I (HX711 80 Hz), J (blend radius), G (slider 100 %): not tried, next steps.

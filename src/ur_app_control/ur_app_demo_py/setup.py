@@ -19,7 +19,7 @@ setup(
     zip_safe=True,
     maintainer='gabri',
     maintainer_email='gabriel@kappelgaard.com',
-    description='UR5e waypoint and force-stop demos using ur_rtde',
+    description='UR3e waypoint and force-stop demos using ur_rtde',
     license='TODO: License declaration',
     entry_points={
         'console_scripts': [

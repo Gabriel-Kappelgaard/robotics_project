@@ -54,6 +54,19 @@
 - Search found the hole but got stuck inside (±1 mm slides with the rod in the hole). Fine grid inside the hole + settle 0.1 s: works (user).
 - Full loop with the final push: works; final stop moved 15 mm further out (user).
 
+### From the run logs (Y1–Y3, made afterwards)
+
+- Script: [plot_regrip.py](plot_regrip.py) (reads `docs/Y1_full_cycle/data/*/`).
+
+![regrip pushes](plots/regrip_pushes_214038.png)
+
+- Run 21:40: gripped pushes rise to 1–7 N; the empty push (regrip 5) stays < 0.5 N over the first 25 mm. But regrips 3–4 also read only 0.6–0.8 N there: the rod slides easily once it is through.
+
+![empty check peaks](plots/empty_check_peaks.png)
+
+- All runs: gripped 0.05–9.9 N (median 2.7), empty 0.07–0.38 N, and 5 "false empty" (still gripped, 0.07–0.40 N, Y3 runs 21:53 / 22:03).
+- **Gripped and empty overlap below 1 N → the force check can't tell them apart reliably.** Y3 replaced it with a fixed regrip count (`FINAL_REGRIP` 5); see [Y3](../Y3_multiple_rods/README.md).
+
 ## Decision / values
 
 | Item | Value |
@@ -78,6 +91,6 @@ Regrips 3–8 (`REGRIP_ZONES`): one zone, 30 mm/s, contact 6 N, threshold 8 N, i
 
 ## Open
 
-- N/N runs for the pass; record which regrip was empty and the final y / distance.
-- Pushes shorter than `EMPTY_AFTER_MM` are not checked.
-- Insert zones otherwise still to tune in S3.
+- N/N runs: not done (user: reliability beyond this project's scope). Which regrip was empty and the final y / distance per run: `docs/Y1_full_cycle/data/summary.csv`.
+- Rod end by force failed (overlap above); a fixed count needs equal rod lengths. Next step: servo feedback or a second sensor (see [test plan §7](../test_plan.md#7-discussion--next-steps)).
+- Insert zones: tuned here, closed via S3 / Y1 / Y2.

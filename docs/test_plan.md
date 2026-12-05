@@ -13,7 +13,7 @@ Robot: **UR3e** at 192.168.1.254 (confirmed 2026-12-05).
   - `README.md` — notes (template below)
   - `data/` — raw logs
   - `plots/` — png made by a script (re-runnable)
-  - `media/` — photos, videos
+  - `media/` — photos, videos (kept on the user's drive, not in the repo)
 - README template (bullets / tables only):
 
 | Section | Content |
@@ -75,6 +75,8 @@ Every calibration (C1, C2, C3, C5) reports:
 | **Repeatability** | Same measurement repeated ≥ 5 short runs (re-approach each time) → std between runs |
 | Plots | Error with error bars; histogram of residuals / noise |
 
+- Repeatability for C3, C5, C6 (one run each): left out of scope (user, 2026-12-05).
+
 | ID | Topic | Method | Pass criterion (proposal) | Plots | Status |
 |---|---|---|---|---|---|
 | C1 | **Force units** from earlier calibration | Put earlier factor into `F_CAL_FACTOR`; spot-check with a known weight | Known weight within ±2 % | known vs measured | ✅ done, N on Float32 ([notes](C1_force_units/README.md)) |
@@ -96,7 +98,7 @@ Every calibration (C1, C2, C3, C5) reports:
 | ID | Topic | Method | Pass criterion | Plots | Status |
 |---|---|---|---|---|---|
 | S1 | **Sensor fusion demo** (standalone experiment, not in pick/insert) | Free moves along TCP x, y, z, no contact | Raw ≠ corrected along TCP x (gauge axis, corr ≤ 0.5·raw rms); raw ≈ corrected along y, z (peak < 25 % of x raw peak) | raw / corrected / accel vs time, x / y / z move | ✅ pass 3/3 at 100 %; correction in the bridge (`raw + m·a_y`, a_y Butterworth 2 Hz + 40 ms), `/arduino_force_inertia`; gauge axis = **tool x** (C2) → x/y roles swapped; z move added; 100 %: x ✅ (corr/raw 0.11–0.17), y ✅ (< 30 mN), z 43–71 mN (< 25 % of x raw peak, user rule); video (user's drive) + safety re-check ✅ ([notes](S1_fusion_demo/README.md)) |
-| S2 | **Distance sensor + Kalman** | Sensor measures rod protrusion on the insertion side (target **25 mm**). Kalman filter fuses sensor + robot y → insertion length | Final protrusion 25 mm ± tolerance (TBD); Kalman estimate less noisy than sensor alone | sensor / robot y / Kalman estimate vs time | ✅ proof of concept on a real Y1 run: Kalman 2.0 mm vs sensor 2.9 mm std; protrusion ± tolerance → Y1 ([notes](S2_kalman/README.md)) |
+| S2 | **Distance sensor + Kalman** | Sensor measures rod protrusion on the insertion side (target **25 mm**). Kalman filter fuses sensor + robot y → insertion length | Final protrusion 25 mm ± tolerance (TBD); Kalman estimate less noisy than sensor alone | sensor / robot y / Kalman estimate vs time | ✅ proof of concept on a real Y1 run: Kalman 2.0 mm vs sensor 2.9 mm std; 25 mm protrusion confirmed by photo (user's drive) ([notes](S2_kalman/README.md)) |
 | S3 | **Insert zones** (threshold + speed vs y) | Tune `INSERT_ZONES` on the robot, from equal values to per-zone | Inserts without FAULT, N/N tries | force + speed vs y with zone bounds | ✅ zones tuned during S4 ([S4 notes](S4_regrip/README.md#decision--values)); logging, N/N runs, threshold reasoning → Y1 |
 | S4 | **Regrip** (find rod end by Δforce) | Move gripper along rod / toward end, detect force step, set rod end position; regrip at fixed offset | End found within ±1 mm, N/N tries | force vs position with detected step | ✅ done: hand-over-hand regrip loop works; end = push < 2 N over first 25 mm (hit step only ≤ 1 N); final push to taught stop; slow face zone fixed the search ([notes](S4_regrip/README.md)) |
 
@@ -107,7 +109,7 @@ Every calibration (C1, C2, C3, C5) reports:
 | ID | Topic | Method | Measure | Status |
 |---|---|---|---|---|
 | Y1 | **Full cycle baseline** (+ S3/S4 leftovers) | Pick → insert → regrips → final push, current speeds, N = 10. Before: in-process log in `waypoints.py` (force, y, speed, zone → csv; a 2nd RTDE client breaks `main.py`); fix stale zone comments in `main.py`; check `FACE_Y` vs logged contact (0.0695) | Success rate (= S3 + S4 pass), cycle time, protrusion; plots force + speed vs y with zone bounds; threshold margins vs measured peaks (all thresholds, incl. free-move 5/4 N vs S1 noise) | ✅ done: in-process csv log + `tools/plot_cycle.py`; fixes (stall, `EMPTY_BELOW` 0.5 N, robot-y stops, `FACE_Y` 0.086, limits above friction, no slow zone in short regrips) → full cycle DONE 3/3, **208 → 97 s** at 60 % speed; N = 10 dropped for Y3 (user); leftovers → Y2 / Y3 ([notes](Y1_full_cycle/README.md)) |
-| Y2 | **Cycle time** (speed up + improve search; Y4 merged) | Cycle time breakdown from the Y1 log; then faster free moves, blend radius, shorter pauses/gripper waits, faster push; faster/fewer search slides (histogram of search offset at success → correct hole/pick poses). Limit: stopping distance = speed × sensor delay (HX711 ~10 Hz) | Cycle time vs success rate; search steps per insert | 🟨 full cycle **97 → 78 → 74 s** (21:34, 21:40 DONE); fin search 1–2 slides per contact ([notes](Y2_cycle_time/README.md)) |
+| Y2 | **Cycle time** (speed up + improve search; Y4 merged) | Cycle time breakdown from the Y1 log; then faster free moves, blend radius, shorter pauses/gripper waits, faster push; faster/fewer search slides (histogram of search offset at success → correct hole/pick poses). Limit: stopping distance = speed × sensor delay (HX711 ~10 Hz) | Cycle time vs success rate; search steps per insert | ✅ full cycle **97 → 78 → 74 s** (21:34, 21:40 DONE, 60 % slider); slides per contact median 6 → 2; face search within −0.2…+0.8 mm of the taught hole (no pose correction needed); idea C, 80 Hz, blends → §7 ([notes](Y2_cycle_time/README.md)) |
 | Y3 | **Multiple rods** | Pose list / pattern in `main.py`; **adjust gripper angle** (open/close °) for multi-rod pickups | Rods inserted / tried, total time | ✅ **3/3 rods in one run, 270 s (84–98 s per rod)**; gripper open 50 → 90°; pick +25 mm y, holes −18.5 mm x; rod end by count (regrip 5), not force ([notes](Y3_multiple_rods/README.md)) |
 | Y4 | **Improve search** | Histogram of search offset at success → correct hole/pick poses | Fewer search steps per insert | ❌ merged into Y2 |
 
@@ -117,4 +119,26 @@ Every calibration (C1, C2, C3, C5) reports:
 
 ## 6. Loose ends
 
-- Gripper servo pin wiring (TODO in sketch).
+- ✅ Gripper servo pin: D9 works (TODO removed from the sketch).
+- ✅ Code defaults `ur5e` → `ur3e` (`start_env.sh`, `view_rtde.launch.py`, README, package descriptions).
+- ✅ Sketch: unused corrected field kept (line format), comment fixed (C2/S1).
+- ✅ `decisions_and_tests.md` marked superseded.
+- ✅ `summary.csv` rebuilt from all run logs (38 runs); `plot_cycle.py` skips run folders without `meta.json`.
+
+---
+
+## 7. Discussion / next steps
+
+Reliability is beyond this project's scope (user); these are the points to discuss and the next steps.
+
+| Topic | Finding | Next step |
+|---|---|---|
+| **Search reliability** | 7 of 38 logged runs DONE (most others tuning runs or link drops); most contacts clear in 1–2 slides, but some need 10–30 and a few FAULT ("no opening") on fins inside the hole ([Y2](Y2_cycle_time/README.md#search-statistics-all-runs-old-y4)) | UR `forceMode` + spiral search; wiggle about the tip (C4, 250 mm); Y2 idea C; then an N/N series |
+| **Search forces** | Peaks 9.5–11.8 N (Y3), 17 N (Y2 20:41) vs 5–8 N thresholds: no-feed slides aren't force-limited, and the HX711 at ~10 Hz overshoots 1–4 N per sample | Force-limit every slide; HX711 80 Hz mode (C1) |
+| **Rod end detection** | Gripped and empty pushes overlap below 1 N → force check fired early; replaced by a fixed regrip count ([S4](S4_regrip/README.md#from-the-run-logs-y1y3-made-afterwards)) | Servo position / current feedback, or sense the rod end directly |
+| **Success rate** | Not measured (no N/N series at final settings) | Series of N runs per change |
+| **RTDE link drops** | Several runs lost (laptop / USB Ethernet); short runs as workaround | Wired NIC or direct cable |
+| **Distance sensor** | HC-SR04 ±2–3 mm, reads long below ~70 mm; Kalman (S2) offline only, 2.9 → 2.0 mm std | Online filter; optical ToF sensor |
+| **Cycle time** | 74 s per rod at 60 % slider | Slider 100 %, blends (Y2 G, J) once the search is reliable |
+| **Calibration repeatability** | C3, C5, C6 one run each | Repeat ≥ 5 runs if the values are reused |
+

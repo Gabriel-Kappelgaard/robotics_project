@@ -33,4 +33,4 @@
 
 ## Open
 
-- Code default `UR_TYPE` / `ur_type` is still `ur5e` (RViz model only).
+- ✅ Code defaults `UR_TYPE` / `ur_type` changed `ur5e` → `ur3e` (RViz model only), 2026-12-05.

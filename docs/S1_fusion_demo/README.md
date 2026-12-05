@@ -121,6 +121,6 @@ Filter trade-off (offline, 6 runs at 100 %):
 
 ## Open
 
-- Remove the unused correction + masses from the sketch (later, with the next reflash).
+- Unused corrected field + masses in the sketch: kept (removing it changes the line format the bridge reads); comment now says it's unused and has the wrong sign.
 - IMU bias −0.23 m/s² on y → corrected ≈ −0.08 N at rest (not removed).
 - ✅ Safety re-check done 2026-12-05 (firmware + bridge `d2809ae`): force stop, stale signal, rod lift.

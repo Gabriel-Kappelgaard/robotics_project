@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Pick and place with the UR5e.
+Pick and place with the UR3e.
 
 Run (from ~/robotics_project, with arduino_bridge running):
     python3 main.py              # log folder <date-time>_run

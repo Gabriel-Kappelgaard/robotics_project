@@ -13,10 +13,11 @@
   and can read either way. waypoints compares the size to its thresholds.
 
   Zero: fixed, calibrated (F_OFFSET, docs/C6_remove_tare); no tare.
-  Fusion: the BNO055 (IMUPLUS mode) gives gravity along the gauge axis from
-  its orientation estimate, plus the arm's motion acceleration (a_y). The
-  load below the gauge (gripper, + rod when closed) adds m * a_y, which is
-  subtracted:  corrected = raw - m * a_y   (masses: docs/C3_gripper_mass).
+  Corrected field: NOT USED. The bridge ignores it and does the inertial
+  correction itself (raw + m * a_y, filtered and delayed; docs/S1_fusion_demo).
+  The sketch's own value (raw - m * a_y, BNO055 gravity + linear acceleration)
+  has the wrong sign (docs/C2_imu_calibration); it is kept only so the line
+  format (2 fields = force) stays the same.
 
   Commands in (from arduino_bridge):
       G1   close the gripper (it now holds the rod)      /gripper_cmd 1
@@ -34,7 +35,7 @@
 #define BNO_ADDR   0x28
 #define HX711_DOUT 2
 #define HX711_SCK  3
-#define GRIPPER_PIN 9   // servo signal. TODO check wiring
+#define GRIPPER_PIN 9   // servo signal
 #define TRIG_PIN   7    // HC-SR04
 #define ECHO_PIN   5
 
@@ -52,6 +53,7 @@ const float F_CAL_FACTOR = -20934.0f;
 // Raw counts with nothing on the gauge (gauge axis horizontal, a_y = 0),
 // docs/C6_remove_tare. 0 = not measured yet: raw then reads counts / F_CAL_FACTOR.
 const long  F_OFFSET     = -306973;   // C6, 2026-12-05 (raw +14.664 N with offset 0)
+// Masses: only used for the unused corrected field; the bridge has its own.
 const float GRIPPER_MASS = 0.336f;    // kg below the gauge, C3 2026-12-05 (raw 3.29 N / g)
 const float ROD_MASS     = 0.060f;    // kg, kitchen scale (2 rods, 60 g each), C3 2026-12-05
 

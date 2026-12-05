@@ -29,3 +29,11 @@ run,end_state,cycle_s,empty_at,final_y_m,final_distance_mm,contacts,search_offse
 20261205-212952_log_check,FAULT,71.0,,0.0525,22.9,9,17,0,5.41 6.27 6.89 4.70,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
 20261205-213407_log_check,DONE,78.2,regrip 5: insert,0.0454,29.5,8,15,0,6.18 7.13 5.51 4.99 5.29 1.36,0,
 20261205-214038_log_check,DONE,74.4,rod 1: regrip 5: insert,0.0452,27.0,12,21,0,3.46 3.40 7.01 4.44 4.62 1.06,0,
+20261205-214705_y3,stopped,193.6,rod 1: regrip 5: insert,0.0457,23.2,9,27,0,5.50 6.84 4.19 5.16 4.19 1.06 5.47,1,
+20261205-215320_y3,stopped,243.1,rod 1: regrip 3: insert,0.0458,27.0,29,72,0,3.59 4.67 3.06 3.32 11.43 8.57 6.57 4.64 2.95,1,
+20261205-215731_y3,stopped,0.4,,,,0,0,0,,0,
+20261205-215923_y3,FAULT,6.0,,,,0,0,0,,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-220053_y3,FAULT,127.5,,,,14,119,0,12.16,1,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-220341_y3,DONE,352.7,rod 1: regrip 4: insert,0.0456,32.1,60,228,0,10.91 11.14 3.25 4.58 4.38 11.71 8.16 6.38 4.02 5.24 11.30 5.22 3.85 4.97,2,
+20261205-222108_y3,stopped,0.4,,,,0,0,0,,0,
+20261205-222337_y3,DONE,274.8,rod 1: regrip 5: insert,0.0451,24.8,49,122,0,11.79 10.21 6.17 4.06 5.13 1.01 8.35 7.25 5.68 3.72 4.84 0.71 9.53 9.72 6.56 3.93 3.10 0.86,0,

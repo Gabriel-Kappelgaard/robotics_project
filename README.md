@@ -1,6 +1,6 @@
-# UR5e Motion over RTDE (ROS 2 Jazzy + ur_rtde)
+# UR3e Motion over RTDE (ROS 2 Jazzy + ur_rtde)
 
-Move a Universal Robots UR5e through a list of positions using
+Move a Universal Robots UR3e through a list of positions using
 [ur_rtde](https://sdurobotics.gitlab.io/ur_rtde/), and stop it when a force
 sensor on an Arduino crosses a threshold. ROS 2 is used around the robot: the
 Arduino bridge, the force topic and RViz.
@@ -13,7 +13,7 @@ checking**: check every path yourself before running it.
 |---|---|
 | OS | Ubuntu 24.04 |
 | ROS 2 | Jazzy |
-| Robot | UR5e (URSim in docker, or the real robot) |
+| Robot | UR3e (URSim in docker, or the real robot) |
 | Motion | ur_rtde |
 | Package | `ur_app_demo` (Python) |
 
@@ -37,7 +37,7 @@ force sensor, and `./start_env.sh real` with `ROBOT_IP=<ip>` for the real robot.
 Add `--driver` to run UR's own driver (`ur_robot_driver`) instead of the RTDE
 view, for the robot's External Control program to connect to. The `shell`
 window prints the host IP to set in External Control (port 50002). While the
-driver runs, `waypoints` and `main.py` can't control the robot. For the UR5e:
+driver runs, `waypoints` and `main.py` can't control the robot. For the UR3e:
 
 ```bash
 ROBOT_IP=192.168.1.254 ./start_env.sh real --driver

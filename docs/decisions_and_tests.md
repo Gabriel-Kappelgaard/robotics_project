@@ -1,5 +1,7 @@
 # Decisions and tests
 
+> **Superseded (2026-12-05).** Draft from before the test day; parts are out of date (e.g. tare, mN units, wiggle, UR5e). Current state: [test_plan.md](test_plan.md) and the topic folders.
+
 A log of the design decisions made so far and what has (and hasn't) been
 tested. Built from the git history (all branches) and session notes, up to
 2026-12-05 (commit `74669d5`, branch `gripper-and-wiggle`). Things only said

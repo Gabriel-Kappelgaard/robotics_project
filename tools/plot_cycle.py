@@ -124,8 +124,8 @@ def main():
     args = ap.parse_args()
     rows = []
     for d in sorted(args.runs):
-        if not (Path(d) / "ticks.csv").exists():
-            continue
+        if not all((Path(d) / f).exists() for f in ("ticks.csv", "meta.json")):
+            continue  # no log, or cut short (e.g. laptop slept)
         run = load_cycle(d)
         plot(d, run)
         rows.append(summary(d, run))

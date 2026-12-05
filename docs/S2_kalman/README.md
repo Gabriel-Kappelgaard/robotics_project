@@ -55,6 +55,6 @@
 
 ## Open
 
-- Final protrusion 25 mm ± tolerance: not checked (needs a ruler reading at the end of a run + the protrusion constant). End of this run: sensor 20.2 mm, Kalman 21.7 mm, robot y 45.6 mm.
+- Final protrusion 25 mm: ✅ confirmed by a photo at the end of a run (user's drive, not in the repo); tolerance not quantified. End of this run: sensor 20.2 mm, Kalman 21.7 mm, robot y 45.6 mm.
 - Protrusion = d + constant (fingers on the rod end, sensor 2 cm ahead) → measure the constant once with a ruler.
 - New sensor sample = `distance_age` < 20 ms (one tick). `t` (robot clock) freezes during RTDE drops → discard those runs.

@@ -7,7 +7,7 @@
 #   --no-arduino : skip arduino_bridge and run waypoints with force_stop:=false
 #   --driver     : run ur_robot_driver (External Control) with its RViz instead of
 #                  the RTDE view; waypoints/main.py can't run while it is running
-# Env overrides: UR_TYPE (ur3e, ur5e, ur10e, ...; default ur5e), ROBOT_IP, PORT (Arduino serial port), THRESHOLD, WS (workspace)
+# Env overrides: UR_TYPE (ur3e, ur5e, ur10e, ...; default ur3e), ROBOT_IP, PORT (Arduino serial port), THRESHOLD, WS (workspace)
 # Stop everything: tmux kill-session -t ur
 set -euo pipefail
 
@@ -27,7 +27,7 @@ done
 WS="${WS:-$HOME/robotics_project}"
 PORT="${PORT:-/dev/ttyACM0}"
 THRESHOLD="${THRESHOLD:-512}"
-UR_TYPE="${UR_TYPE:-ur5e}"
+UR_TYPE="${UR_TYPE:-ur3e}"
 SESSION=ur
 
 case "$MODE" in
