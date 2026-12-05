@@ -1,0 +1,120 @@
+# Test plan (from 2026-12-05)
+
+Order: **components → subsystems → whole system**. Within a level, any order.
+One chat per topic; this file is the index. Status: ⬜ todo · 🟨 in progress · ✅ done · ❌ dropped.
+
+Robot: **UR3e** at 192.168.1.254 (confirmed 2026-12-05).
+
+---
+
+## 0. How each topic is documented
+
+- One folder per topic: `docs/<id>_<name>/`
+  - `README.md` — notes (template below)
+  - `data/` — raw logs
+  - `plots/` — png made by a script (re-runnable)
+  - `media/` — photos, videos
+- README template (bullets / tables only):
+
+| Section | Content |
+|---|---|
+| Goal | One line + pass criterion |
+| Ideas considered | Table: idea · pros · cons · chosen? |
+| Setup | Photo, settings, commit hash |
+| Method | Steps |
+| Results | Plots + one-line takeaway each |
+| Decision / values | What changed in code, new constants |
+| Open | Leftovers |
+
+---
+
+## 1. Dependency overview
+
+```mermaid
+graph LR
+  P1[P1 Logging + plot tool] --> C1 & C2 & C5
+  C1[C1 Force units] --> C3[C3 Gripper mass]
+  C1 --> C6[C6 Remove tare]
+  C3 --> C6
+  C2[C2 IMU calib] --> S1[S1 Fusion demo]
+  C3 --> S1
+  C4[C4 TCP] --> S1
+  C5[C5 Distance sensor calib] --> S2[S2 Distance + Kalman]
+  C4 --> S2
+  S1 --> S3[S3 Insert zones vs y]
+  C6 --> S3
+  S1 --> S4[S4 Regrip]
+  S3 --> Y1[Y1 Full cycle baseline]
+  S4 --> Y1
+  S2 --> Y1
+  Y1 --> Y2[Y2 Speed up]
+  Y1 --> Y3[Y3 Multiple rods]
+  Y1 --> Y4[Y4 Improve search]
+```
+
+---
+
+## 2. Prerequisites
+
+| ID | Topic | Why | Done when | Status |
+|---|---|---|---|---|
+| P1 | **Logging + plot tool** | Every topic needs time-aligned robot + Arduino data. Build once, reuse (first use: C1) | One command records a short run; one script plots it | ⬜ |
+
+- RTDE link drops (10–17 / 2 min) **won't be fixed** → do **many short runs**; the tool should flag runs with a drop (gap in robot timestamp) so they can be discarded.
+- WSL clock runs ~6 % fast → use one clock (robot timestamp) for everything.
+
+---
+
+## 3. Components
+
+Every calibration (C1, C2, C3, C5) reports:
+
+| Item | How |
+|---|---|
+| **Accuracy** | Mean error vs reference (known weight, gravity, robot position) |
+| **Uncertainty** | Noise std at rest + reference uncertainty → combined, with confidence interval (e.g. ±2σ) |
+| **Repeatability** | Same measurement repeated ≥ 5 short runs (re-approach each time) → std between runs |
+| Plots | Error with error bars; histogram of residuals / noise |
+
+| ID | Topic | Method | Pass criterion (proposal) | Plots | Status |
+|---|---|---|---|---|---|
+| C1 | **Force units** from earlier calibration | Put earlier factor into `F_CAL_FACTOR`; spot-check with a known weight | Known weight within ±2 % | known vs measured | ⬜ |
+| C2 | **IMU calibration** (own method, fixed directions) | Robot holds IMU with each axis ±g (6 poses, several short runs). Compute per-axis bias + scale ourselves; show the math. Also IMU-y vs gauge-axis misalignment | Each axis ±g within ±0.05 m/s² after correction | measured vs expected g per axis, before/after | ⬜ |
+| C3 | **Gripper mass** | Turn robot so the gauge axis is vertical; calibrated gauge reads m·g. Gauge axis down and up → m = (F_down − F_up) / 2g (cancels offset). Empty, then with rod | Repeat runs agree within 5 % | force per orientation | ⬜ |
+| C4 | **Proper TCP** | UR3e. Measure TCP (pendant 4-point method or CAD), set on pendant; update `UR_TYPE` / code defaults (`ur5e` → `ur3e`) | Point TCP at a fixed tip, rotate ±30°: tip moves < 1 mm | photos | ⬜ |
+| C5 | **Distance sensor calibration** | Robot as ground truth: step known distances, record sensor. Fit linear model, noise std, rate, latency | Error, noise, latency known | sensor vs robot, residuals, noise histogram | ⬜ |
+| C6 | **Remove tare** | Replace `T` / `/force_tare` / `"tare"` steps with fixed calibrated zero + known mass (C1, C3) | Force reads ≈ 0 with no contact, empty and with rod, without tare | force at rest per state | ⬜ |
+
+- C1: ⚠️ **redo all force thresholds** (insert zones, stop/contact, `threshold`) after changing the units.
+- C1: find the **HX711 rate** (10 or 80 Hz) → needed for stopping distance (Y2).
+- Safety re-check (force stop trips, FAULT on lost link) after **force-related changes only** (C1, C3, C6, S1).
+
+---
+
+## 4. Subsystems
+
+| ID | Topic | Method | Pass criterion | Plots | Status |
+|---|---|---|---|---|---|
+| S1 | **Sensor fusion demo** (standalone experiment, not in pick/insert) | Free moves along TCP y and along TCP x, no contact | Raw ≠ corrected when moving along TCP y; raw ≈ corrected along TCP x | raw / corrected / accel vs time, y-move vs x-move | ⬜ |
+| S2 | **Distance sensor + Kalman** | Sensor measures rod protrusion on the insertion side (target **25 mm**). Kalman filter fuses sensor + robot y → insertion length | Final protrusion 25 mm ± tolerance (TBD); Kalman estimate less noisy than sensor alone | sensor / robot y / Kalman estimate vs time | ⬜ |
+| S3 | **Insert zones** (threshold + speed vs y) | Tune `INSERT_ZONES` on the robot, from equal values to per-zone | Inserts without FAULT, N/N tries | force + speed vs y with zone bounds | ⬜ |
+| S4 | **Regrip** (find rod end by Δforce) | Move gripper along rod / toward end, detect force step, set rod end position; regrip at fixed offset | End found within ±1 mm, N/N tries | force vs position with detected step | ⬜ |
+
+---
+
+## 5. Whole system
+
+| ID | Topic | Method | Measure | Status |
+|---|---|---|---|---|
+| Y1 | **Full cycle baseline** | Pick → insert → release, current speeds, N = 10 | Success rate, cycle time, protrusion | ⬜ |
+| Y2 | **Speed up** | Cycle time breakdown; then faster free moves, blend radius, shorter pauses, faster push. Limit: stopping distance = speed × sensor delay | Cycle time vs success rate | ⬜ |
+| Y3 | **Multiple rods** | Pose list / pattern in `main.py` | Rods inserted / tried, total time | ⬜ |
+| Y4 | **Improve search** | Histogram of search offset at success → correct hole/pick poses | Fewer search steps per insert | ⬜ |
+
+- Video of each Y run, next to the force plot.
+
+---
+
+## 6. Loose ends
+
+- Gripper servo pin wiring (TODO in sketch).
