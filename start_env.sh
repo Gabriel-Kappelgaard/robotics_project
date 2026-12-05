@@ -97,6 +97,12 @@ if $BUILD; then
   (cd "$WS" && set +u && source /opt/ros/jazzy/setup.bash && colcon build --symlink-install)
 fi
 
+# ros2 CLI tools (topic echo/list, ...) look for the ros2 daemon on 127.0.0.1:11511
+# and only cope with "connection refused". With WSL mirrored networking a closed
+# localhost port times out instead, so they hang and crash. Starting the daemon
+# here (it binds the port directly, no probe) avoids that.
+ros2 daemon start >/dev/null || true
+
 tmux kill-session -t "$SESSION" 2>/dev/null || true
 tmux new-session -d -s "$SESSION" -n shell
 tmux set-option -t "$SESSION" mouse on
