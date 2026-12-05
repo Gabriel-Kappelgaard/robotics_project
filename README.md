@@ -110,10 +110,9 @@ STEPS = [
 | `"pose": [...], "linear": True` | Move the tool there in a straight line |
 | `"joints": [...]` | Move to joint angles (degrees) |
 | `"gripper": "close"` / `"open"` | Publish `1` / `0` on `/gripper_cmd`; the bridge sends `G1` / `G0` to the Arduino, which moves the gripper and switches the mass compensation |
-| `"tare": True` | Publish on `/force_tare`; the bridge sends `T` and the Arduino zeroes the force sensor (about 1 s). Use it after the load on the sensor changes (rod lifted, rod released), with the arm still |
 | `"pause": 2.0` | Wait, in seconds |
 
-A move can add `"speed"` to override the speed for that step, and `"force_stop": False` to ignore the force thresholds for that move only (used on "up from pick": the rod's weight comes on the sensor before the next tare; a dead sensor still stops it).
+A move can add `"speed"` to override the speed for that step, and `"force_stop": False` to ignore the force thresholds for that move only (a dead sensor still stops it). No tare: the sensor has a fixed calibrated zero and subtracts the gripper's (+ rod's) own weight ([C6](docs/C6_remove_tare/README.md), [C3](docs/C3_gripper_mass/README.md)).
 
 **Insert** (for the rod): a `"pose"` step with `"insert": True` pushes the
 tool straight along y with a speed command (`speedL`, orientation unchanged)
@@ -215,7 +214,7 @@ emergency stop or lost connection ends the run; restart the node afterwards.
 |---|---|
 | `rtde_demo <ip>` | Small smoke test without ROS: nudge base, 5 cm up and back |
 | `rtde_joint_states` | Publishes `/joint_states` from RTDE (used by `view_rtde.launch.py`) |
-| `arduino_bridge` | Serial ⇄ ROS: `/arduino_force` (corrected) and `/arduino_force_raw` out, `/gripper_cmd` in (sent as `G1`/`G0`), `/force_tare` in (sent as `T`) |
+| `arduino_bridge` | Serial ⇄ ROS: `/arduino_force` (corrected) and `/arduino_force_raw` out, `/gripper_cmd` in (sent as `G1`/`G0`) |
 
 ---
 

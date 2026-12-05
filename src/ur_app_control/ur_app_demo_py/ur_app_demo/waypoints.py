@@ -29,17 +29,13 @@ Each step has a "name" and ONE of:
     "gripper": "close" or "open". Publishes 1 / 0 on /gripper_cmd;
                arduino_bridge sends it to the Arduino, which moves the gripper
                and switches the mass compensation (1 = holding the rod).
-    "tare":    True. Publishes on /force_tare; the Arduino zeroes the force
-               sensor. Use it whenever the load on the sensor changes (after
-               lifting the rod, after releasing it), with the arm still.
     "pause":   seconds to wait
 
-Gripper, tare and pause steps don't wait for a low force; moves do.
+Gripper and pause steps don't wait for a low force; moves do.
 
 Moves may add "speed" (rad/s for joint moves, m/s for linear moves) to
 override the default speed for that step, and "force_stop": False to ignore
-the force thresholds for that move only (e.g. lifting the rod, whose weight
-comes on the sensor before it is tared; a dead sensor still stops it).
+the force thresholds for that move only (a dead sensor still stops it).
 
 Insert: a "pose" step with "insert": True pushes the tool straight along y
 (base_link) with a speed command until it reaches the pose's y, keeping its
@@ -78,7 +74,7 @@ from rclpy.node import Node
 from rtde_control import RTDEControlInterface
 from rtde_receive import RTDEReceiveInterface
 from scipy.spatial.transform import Rotation
-from std_msgs.msg import Empty, Float32, Int32
+from std_msgs.msg import Float32, Int32
 
 
 # ---------------------------------------------------------------------------
@@ -100,7 +96,6 @@ SPEED_L, ACC_L = 0.10, 0.20    # m/s, m/s^2       linear moves (moveL)
 DECEL_J, DECEL_L = 2.0, 2.0    # rad/s^2, m/s^2   used when the force stop hits
 PAUSE_SECONDS = 0.5            # pause at each waypoint
 GRIPPER_SECONDS = 1.0          # wait after a gripper step for it to open/close
-TARE_SECONDS = 2.0             # wait after a tare step (the Arduino needs ~1 s)
 SHIFT_SPEED, SHIFT_ACC = 0.01, 0.2    # m/s, m/s^2  sliding to a search offset
 SETTLE_SECONDS = 0.3           # after sliding, before judging the force
 # speedL's time argument. ur_rtde's speed thread on the robot calls
@@ -122,7 +117,6 @@ DEFAULT_PARAMS = {
     "speed_l": SPEED_L, "acc_l": ACC_L,
     "pause_s": PAUSE_SECONDS,
     "gripper_s": GRIPPER_SECONDS,
-    "tare_s": TARE_SECONDS,
     "contact_threshold": -1.0, # N, required when a step has "insert": True
     "search_step_mm": 1.0,     # x/z distance between search offsets
     "search_max_mm": 2.0,      # search up to this far from the nominal x/z
@@ -151,7 +145,7 @@ def to_ur_pose(pose):
 
 
 GRIPPER_CMD = {"close": 1, "open": 0}   # /gripper_cmd: 1 = holding the rod
-NOT_MOVES = ("gripper", "tare", "pause")   # steps that don't move the robot
+NOT_MOVES = ("gripper", "pause")   # steps that don't move the robot
 ACTIVE = ("MOVING", "PUSH", "SHIFT", "SETTLE")   # states the force stop guards
 
 
@@ -185,12 +179,10 @@ def parse_step(i, wp):
             raise ValueError(f'step {name}: "gripper" must be "open" or "close"')
         return {"name": name, "move": "gripper",
                 "value": GRIPPER_CMD[wp["gripper"]]}
-    if wp.get("tare"):
-        return {"name": name, "move": "tare"}
     if "pause" in wp:
         return {"name": name, "move": "pause", "seconds": float(wp["pause"])}
     raise ValueError(
-        f'step {name}: needs one of "joints", "pose", "gripper", "tare" or "pause"')
+        f'step {name}: needs one of "joints", "pose", "gripper" or "pause"')
 
 
 def search_offsets(step_mm, max_mm):
@@ -264,7 +256,6 @@ class WaypointMove(Node):
 
         self.create_subscription(Float32, "arduino_force", self._on_force, 10)
         self.gripper_pub = self.create_publisher(Int32, "gripper_cmd", 10)
-        self.tare_pub = self.create_publisher(Empty, "force_tare", 10)
         self.create_timer(0.02, self._tick)
         if self.use_force:
             self.get_logger().info(
@@ -323,17 +314,11 @@ class WaypointMove(Node):
         wp = self.waypoints[self.idx]
         if wp["move"] == "gripper" and not self._bridge_ready(self.gripper_pub):
             return
-        if wp["move"] == "tare" and not self._bridge_ready(self.tare_pub):
-            return
         self.get_logger().info(
             f'[{self.idx + 1}/{len(self.waypoints)}] {wp["move"]}: {wp["name"]}')
         if wp["move"] == "gripper":
             self.gripper_pub.publish(Int32(data=wp["value"]))
             self._pause(self.p["gripper_s"])
-            return
-        if wp["move"] == "tare":
-            self.tare_pub.publish(Empty())
-            self._pause(self.p["tare_s"])
             return
         if wp["move"] == "pause":
             self._pause(wp["seconds"])
@@ -363,7 +348,7 @@ class WaypointMove(Node):
         """Is arduino_bridge listening on this publisher's topic?
 
         With the force stop on, the Arduino is part of the setup, so wait for
-        it (a lost command would leave the gripper, mass compensation or tare
+        it (a lost command would leave the gripper or mass compensation
         in the wrong state). Without it (URSim), warn and go on.
         """
         if pub.get_subscription_count() > 0:

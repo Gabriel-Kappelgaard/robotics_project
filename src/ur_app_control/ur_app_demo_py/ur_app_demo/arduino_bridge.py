@@ -6,14 +6,12 @@ Arduino -> ROS: lines "corrected,raw" (signed force in N) are published as
 ROS -> Arduino: Int32 messages on /gripper_cmd are written as "G<value>\\n".
     G1 = close the gripper (holds the rod), G0 = open (empty). The sketch
     moves the gripper and switches the mass compensation.
-ROS -> Arduino: any message on /force_tare (std_msgs/Empty) is written as
-    "T\\n": the sketch zeroes the gauge (about 1 s, arm still).
 One node owns the serial port, so both directions live here.
 """
 import rclpy
 import serial
 from rclpy.node import Node
-from std_msgs.msg import Empty, Float32, Int32
+from std_msgs.msg import Float32, Int32
 
 
 class ArduinoBridge(Node):
@@ -29,14 +27,10 @@ class ArduinoBridge(Node):
         self._pub = self.create_publisher(Float32, 'arduino_force', 10)
         self._pub_raw = self.create_publisher(Float32, 'arduino_force_raw', 10)
         self.create_subscription(Int32, 'gripper_cmd', self._on_gripper_cmd, 10)
-        self.create_subscription(Empty, 'force_tare', self._on_tare, 10)
         self.create_timer(0.01, self._poll)
 
     def _on_gripper_cmd(self, msg):
         self._send(f'G{msg.data}\n')
-
-    def _on_tare(self, _msg):
-        self._send('T\n')
 
     def _send(self, text):
         try:

@@ -28,16 +28,16 @@ Each step is done in order, top to bottom. Kinds of steps:
         same, with the push speed and both thresholds set by how far in the
         rod is (see INSERT_ZONES)
     {"name": "...", "gripper": "close"}   or   "open"
-    {"name": "...", "tare": True}
-        zero the force sensor; do it whenever the load on it changes (rod
-        lifted, rod released), with the arm still and nothing touching it
     {"name": "...", "pause": 2.0}
         wait, in seconds
 
 A move can also have "speed" to override the speed below for that one step,
 e.g. {"name": "down", "pose": PICK, "linear": True, "speed": 0.03}, and
-"force_stop": False to ignore the force for that move (lifting the rod: its
-weight comes on the sensor before the next tare).
+"force_stop": False to ignore the force for that move (a dead sensor still
+stops it).
+
+The force sensor has a fixed calibrated zero and removes the gripper's (and
+rod's, once gripped) own weight itself: no tare steps.
 
 
 The robot stops when the force sensor reads THRESHOLD or more and continues
@@ -104,14 +104,12 @@ STEPS = [
     {"name": "above pick",     "pose": ABOVE_PICK},
     {"name": "down to pick",   "pose": PICK, "linear": True},
     {"name": "grab the rod",   "gripper": "close"},
-    {"name": "up from pick",   "pose": ABOVE_PICK, "linear": True, "force_stop": False},
-    {"name": "zero with rod",  "tare": True},
+    {"name": "up from pick",   "pose": ABOVE_PICK, "linear": True},
 
     {"name": "above place",    "pose": ALIGN_HOLE},
     {"name": "insert",         "pose": INSERTED_IN_HOLE, "insert": True,
      "zones": INSERT_ZONES},
     {"name": "release the rod", "gripper": "open"},
-    {"name": "zero empty",     "tare": True},
     {"name": "up from place",  "pose": ABOVE_HOLE, "linear": True},
     {"name": "home",           "pose": HOME},
 ]
