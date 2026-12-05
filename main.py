@@ -64,6 +64,13 @@ SEARCH_MAX_MM = 1.0        # insert: search up to this far from the hole's x/z
 SEARCH_RESET_MM = 1.0      # insert: this much further in, start a new search
 SEARCH_FEED_MM = 0.25      # insert: push this much further in during each slide
 SEARCH_ROT_DEG = 0.5       # insert: turn the last joint +-this on alternate slides
+# Insert stops at INSERT_STOP_Y (robot, precise) or when the distance sensor
+# reads INSERT_STOP_DISTANCE or less, whichever first (docs/C5_distance_sensor).
+# Both = the rod sticks out 25 mm. Teach: put the rod at 25 mm by hand, read
+# y on the pendant / RViz and `ros2 topic echo /arduino_distance`.
+# Sensor fit valid >= ~0.070 m. -1 = sensor stop off.
+INSERT_STOP_Y = 0.053        # m, base_link y; C5 set 2, 25 mm point (UR y -0.05304)
+INSERT_STOP_DISTANCE = 0.031  # m, /arduino_distance at the same point (178.8 us)
 
 JOINT_SPEED = 2.0          # rad/s     moves without "linear"
 JOINT_ACC = 1.0            # rad/s^2
@@ -82,9 +89,9 @@ ABOVE_PICK = [-0.314, 0.325, 0.18, -180, 0, 0.0]
 PICK = [-0.314, 0.325, 0.132, -180, 0, 0.0]
 
 ALIGN_HOLE = [-0.369, 0.163, 0.176, -180.0, -0.0, -90.0]
-INSERTED_IN_HOLE = [-0.369, 0.043, 0.176, -180.0, -0.0, -90.0]
+INSERTED_IN_HOLE = [-0.369, INSERT_STOP_Y, 0.176, -180.0, -0.0, -90.0]
 
-ABOVE_HOLE = [-0.369, 0.043, 0.241, -180.0, -0.0, -90.0]
+ABOVE_HOLE = [-0.369, INSERT_STOP_Y, 0.241, -180.0, -0.0, -90.0]
 
 # Insert speed and force limits by depth, in push order (y goes from
 # ALIGN_HOLE's 0.163 down to INSERTED_IN_HOLE's 0.043). A zone applies until
@@ -93,7 +100,7 @@ ABOVE_HOLE = [-0.369, 0.043, 0.241, -180.0, -0.0, -90.0]
 # TODO tune: these all equal the current settings.
 INSERT_ZONES = [
     {"until_y": 0.100, "speed": 0.02, "threshold": 5.0, "contact": 4.0},
-    {"until_y": 0.043, "speed": 0.02, "threshold": 5.0, "contact": 4.0},
+    {"until_y": INSERT_STOP_Y, "speed": 0.02, "threshold": 5.0, "contact": 4.0},
 ]
 
 # ---------------------------------------------------------------------------
@@ -125,4 +132,4 @@ if __name__ == "__main__":
         contact_threshold=CONTACT_THRESHOLD,
         search_step_mm=SEARCH_STEP_MM, search_max_mm=SEARCH_MAX_MM,
         search_reset_mm=SEARCH_RESET_MM, search_feed_mm=SEARCH_FEED_MM,
-        search_rot_deg=SEARCH_ROT_DEG)
+        search_rot_deg=SEARCH_ROT_DEG, stop_distance=INSERT_STOP_DISTANCE)

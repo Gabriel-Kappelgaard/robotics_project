@@ -5,6 +5,8 @@
       corrected_N,raw_N          (at the HX711 rate, ~10 Hz)
   and, in between, the BNO055 accelerometer in m/s^2 (docs/C2_imu_calibration):
       ax,ay,az                   (every ACC_PERIOD_MS, 100 Hz)
+  and the HC-SR04 echo time in microseconds, there and back (docs/C5_distance_sensor):
+      echo_us                    (every DIST_PERIOD_MS, 20 Hz; nothing if no echo)
   The bridge tells them apart by the number of fields.
   Signed: pushing along the gauge is positive, pulling (e.g. the weight of
   a hanging load) is negative; a sideways hit on the rod bends the gauge
@@ -33,11 +35,16 @@
 #define HX711_DOUT 2
 #define HX711_SCK  3
 #define GRIPPER_PIN 9   // servo signal. TODO check wiring
+#define TRIG_PIN   7    // HC-SR04
+#define ECHO_PIN   5
 
 // Hobby servo; angles found with gripper_test.ino.
 const int GRIPPER_OPEN_DEG  = 50;
 const int GRIPPER_CLOSE_DEG = 115;
 const unsigned long ACC_PERIOD_MS = 10;  // accelerometer line every 10 ms (100 Hz)
+const unsigned long DIST_PERIOD_MS = 50; // distance line every 50 ms (20 Hz)
+// pulseIn blocks the loop up to this long; 3000 us = ~0.5 m range (sound at 343 m/s)
+const unsigned long ECHO_TIMEOUT_US = 3000;
 
 // Raw counts per newton (bench calibration, push, 0-2 kg: 205.29 counts/g / g,
 // see docs/C1_force_units). Negative so pushing reads positive in this mounting.
@@ -103,6 +110,10 @@ void setup() {
     while (true) {}
   }
 
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  digitalWrite(TRIG_PIN, LOW);
+
   strain_gauge.begin(HX711_DOUT, HX711_SCK);
   strain_gauge.set_scale(F_CAL_FACTOR);
   strain_gauge.set_offset(F_OFFSET);
@@ -121,9 +132,23 @@ void sendAccel() {
   Serial.println(a.z(), 2);
 }
 
+// HC-SR04 echo time (us), one line every DIST_PERIOD_MS; the bridge turns it
+// into a distance with the C5 calibration. No line when nothing echoes in range.
+void sendDistance() {
+  static unsigned long last = 0;
+  if (millis() - last < DIST_PERIOD_MS) return;
+  last = millis();
+  digitalWrite(TRIG_PIN, HIGH);  // 10 us pulse starts a measurement
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  unsigned long us = pulseIn(ECHO_PIN, HIGH, ECHO_TIMEOUT_US);
+  if (us) Serial.println(us);
+}
+
 void loop() {
   readCommands();
   sendAccel();
+  sendDistance();
   if (!strain_gauge.is_ready()) return;  // runs at the HX711 rate (10 or 80 Hz)
 
   float load = m * getAxialAcceleration();  // the load's own weight + inertia

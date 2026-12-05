@@ -60,6 +60,11 @@ An insert may add "zones": a list of {"until_y", "speed", "threshold",
 zone's until_y (base_link), that zone's push speed, stop threshold and
 contact threshold apply; past the last until_y the last zone does. Without
 zones: "speed" (or speed_l), `threshold` and `contact_threshold`.
+The push ends at the pose's y (robot, precise) or, with `stop_distance` > 0,
+as soon as /arduino_distance (HC-SR04 on the gripper, aimed along the push,
+docs/C5_distance_sensor) reads `stop_distance` or less, whichever comes first.
+A distance older than `stale_s` (no echo) is ignored; the y limit still holds.
+Both values are logged at the end of the push.
 
 The TCP is whatever is configured on the robot; with a zero TCP offset (the
 URSim default) it is tool0.
@@ -123,6 +128,7 @@ DEFAULT_PARAMS = {
     "search_reset_mm": 1.0,    # this much further in: new search from there
     "search_feed_mm": 0.5,     # y to push further in during each slide
     "search_rot_deg": 0.0,     # wrist 3 turn, +/- on alternate slides
+    "stop_distance": -1.0,     # m, insert: stop when /arduino_distance <= this; < 0 = off
 }
 
 # RTDE safety_mode values that mean "the robot may move": NORMAL, REDUCED.
@@ -250,11 +256,14 @@ class WaypointMove(Node):
         self.t_pause_end = 0.0
         self.force = None
         self.t_force = 0.0
+        self.distance = None    # /arduino_distance, m
+        self.t_distance = 0.0
         self.t_clear = None     # since when the force has been low enough
         self._last_rt = None
         self._t_rt = time.monotonic()
 
         self.create_subscription(Float32, "arduino_force", self._on_force, 10)
+        self.create_subscription(Float32, "arduino_distance", self._on_distance, 10)
         self.gripper_pub = self.create_publisher(Int32, "gripper_cmd", 10)
         self.create_timer(0.02, self._tick)
         if self.use_force:
@@ -409,8 +418,16 @@ class WaypointMove(Node):
         self.state = "PUSH"
 
     def _push_done(self):
+        """Why the push is over ("y" or "distance"), or None."""
         goal_y = self.waypoints[self.idx]["goal"][1]
-        return self.push_dir * (self._tcp_base_link()[1] - goal_y) >= 0
+        if self.push_dir * (self._tcp_base_link()[1] - goal_y) >= 0:
+            return "y"
+        stop_d = self.p["stop_distance"]
+        if (stop_d > 0 and self.distance is not None
+                and time.monotonic() - self.t_distance <= self.stale
+                and self.distance <= stop_d):
+            return "distance"
+        return None
 
     def _offset(self):
         """x/z offset from the goal of the current search point."""
@@ -481,6 +498,9 @@ class WaypointMove(Node):
         self.get_logger().error(f"FAULT: {why}; restart the node to continue")
 
     # ---- callbacks -------------------------------------------------------
+    def _on_distance(self, msg):
+        self.distance, self.t_distance = msg.data, time.monotonic()
+
     def _on_force(self, msg):
         now = time.monotonic()
         self.force, self.t_force = msg.data, now
@@ -518,10 +538,13 @@ class WaypointMove(Node):
                 self._force_stop("force signal stale")
                 return
         if self.state == "PUSH":
-            if self._push_done():
+            why = self._push_done()
+            if why:
                 self.rc.speedStop(DECEL_L)
+                d = "-" if self.distance is None else f"{self.distance * 1000:.1f} mm"
                 self.get_logger().info(
-                    f"inserted after {self.search} search offset(s)")
+                    f"inserted after {self.search} search offset(s), stopped by {why}: "
+                    f"y={self._tcp_base_link()[1]:.4f} m, distance={d}")
                 self._pause(self.p["pause_s"])
             elif self._limits() != self.zone:   # entered the next zone
                 self._push()

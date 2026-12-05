@@ -3,7 +3,10 @@
 
 Arduino -> ROS: lines "corrected,raw" (signed force in N): raw is published
     as Float32 on /arduino_force_raw; lines "ax,ay,az" (BNO055 accelerometer,
-    m/s^2, ~100 Hz) as geometry_msgs/Vector3 on /arduino_accel.
+    m/s^2, ~100 Hz) as geometry_msgs/Vector3 on /arduino_accel; lines "echo_us"
+    (HC-SR04 echo time, ~20 Hz) as Float32 on /arduino_distance_raw (us) and
+    /arduino_distance (m) = dist_scale * echo_us + dist_offset
+    (docs/C5_distance_sensor).
     The sketch's own corrected field is ignored: the correction is done here
     (docs/S1_fusion_demo):
         inertia   = -m * a_y_f                 -> /arduino_force_inertia (N)
@@ -39,6 +42,10 @@ class ArduinoBridge(Node):
         self.declare_parameter('rod_mass', 0.060)       # kg, docs/C3_gripper_mass
         self.declare_parameter('lowpass_hz', 2.0)       # a_y low-pass, docs/S1_fusion_demo
         self.declare_parameter('delay_s', 0.04)         # extra a_y delay, docs/S1_fusion_demo
+        self.declare_parameter('dist_scale', 1.7444e-4) # m/us (349 m/s), C5 2026-12-05, valid >= ~70 mm
+        self.declare_parameter('dist_offset', 0.0)      # m, docs/C5_distance_sensor
+        self._dist_scale = self.get_parameter('dist_scale').value
+        self._dist_offset = self.get_parameter('dist_offset').value
         self._m_gripper = self.get_parameter('gripper_mass').value
         self._m_rod = self.get_parameter('rod_mass').value
         self._m = self._m_gripper
@@ -54,6 +61,8 @@ class ArduinoBridge(Node):
         self._pub_raw = self.create_publisher(Float32, 'arduino_force_raw', 10)
         self._pub_acc = self.create_publisher(Vector3, 'arduino_accel', 10)
         self._pub_inertia = self.create_publisher(Float32, 'arduino_force_inertia', 10)
+        self._pub_dist = self.create_publisher(Float32, 'arduino_distance', 10)
+        self._pub_dist_raw = self.create_publisher(Float32, 'arduino_distance_raw', 10)
         self.create_subscription(Int32, 'gripper_cmd', self._on_gripper_cmd, 10)
         self.create_timer(0.01, self._poll)
 
@@ -82,6 +91,10 @@ class ArduinoBridge(Node):
                 if len(v) == 3:
                     self._pub_acc.publish(Vector3(x=v[0], y=v[1], z=v[2]))
                     self._filter_ay(v[1])
+                    continue
+                if len(v) == 1:
+                    self._pub_dist_raw.publish(Float32(data=v[0]))
+                    self._pub_dist.publish(Float32(data=self._dist_scale * v[0] + self._dist_offset))
                     continue
                 _, raw = v
                 inertia = -self._m * (self._ay[0] if self._ay else 0.0)
