@@ -75,12 +75,23 @@ gripper closed on nothing (behind the rod end): this push becomes the final
 push, from behind, to goal_y / stop_distance, and every later step with
 "unless_empty": True is skipped.
 
+Log (docs/Y1_full_cycle): with `log_dir` set, every control tick (20 ms) adds
+a row of what the node already knows (robot time, TCP position/speed in
+base_link, forces, distance, step, state, zone, search) and every log line an
+event, all kept in memory and written once at the end (DONE, FAULT or Ctrl+C)
+to <log_dir>/<YYYYmmdd-HHMMSS>_<log_label>/: ticks.csv, events.csv, meta.json.
+To add a column, add it to _log_row().
+
 The TCP is whatever is configured on the robot; with a zero TCP offset (the
 URSim default) it is tool0.
 """
 
+import csv
+import json
 import math
+import subprocess
 import time
+from pathlib import Path
 
 import rclpy
 from rclpy.executors import ExternalShutdownException
@@ -138,6 +149,8 @@ DEFAULT_PARAMS = {
     "search_feed_mm": 0.5,     # y to push further in during each slide
     "search_rot_deg": 0.0,     # wrist 3 turn, +/- on alternate slides
     "stop_distance": -1.0,     # m, insert: stop when /arduino_distance <= this; < 0 = off
+    "log_dir": "",             # folder for the run log; "" = no log
+    "log_label": "run",        # run folder name: <date-time>_<log_label>
 }
 
 # RTDE safety_mode values that mean "the robot may move": NORMAL, REDUCED.
@@ -252,6 +265,9 @@ class WaypointMove(Node):
             raise ValueError("set -p threshold:=<N, e.g. 5.0>, "
                              "or -p force_stop:=false to run without the sensor")
 
+        self.steps = steps     # as given, for the log's meta.json
+        self.t_start = time.strftime("%Y%m%d-%H%M%S")
+        self.rows, self.events = [], []   # log, written by save_log()
         self.waypoints = [parse_step(i, wp)
                           for i, wp in enumerate(steps, start=1)]
         if any(wp["move"] == "insert" for wp in self.waypoints):
@@ -287,11 +303,17 @@ class WaypointMove(Node):
         self.distance = None    # /arduino_distance, m
         self.t_distance = 0.0
         self.t_clear = None     # since when the force has been low enough
+        self.force_raw = None   # /arduino_force_raw, N (log only)
+        self.distance_raw = None   # /arduino_distance_raw, us (log only)
         self._last_rt = None
         self._t_rt = time.monotonic()
+        self._t0 = time.monotonic()
 
         self.create_subscription(Float32, "arduino_force", self._on_force, 10)
         self.create_subscription(Float32, "arduino_distance", self._on_distance, 10)
+        self.create_subscription(Float32, "arduino_force_raw", self._on_force_raw, 10)
+        self.create_subscription(Float32, "arduino_distance_raw",
+                                 self._on_distance_raw, 10)
         self.gripper_pub = self.create_publisher(Int32, "gripper_cmd", 10)
         self.create_timer(0.02, self._tick)
         if self.use_force:
@@ -350,12 +372,12 @@ class WaypointMove(Node):
     def _start_step(self):
         wp = self.waypoints[self.idx]
         if wp["unless_empty"] and self.empty:
-            self.get_logger().info(f'skip {wp["name"]} (gripper was empty)')
+            self._log("info", f'skip {wp["name"]} (gripper was empty)')
             self._pause(0.0)
             return
         if wp["move"] == "gripper" and not self._bridge_ready(self.gripper_pub):
             return
-        self.get_logger().info(
+        self._log("info",
             f'[{self.idx + 1}/{len(self.waypoints)}] {wp["move"]}: {wp["name"]}')
         if wp["move"] == "gripper":
             self.gripper_pub.publish(Int32(data=wp["value"]))
@@ -402,7 +424,7 @@ class WaypointMove(Node):
                 f"waiting for arduino_bridge to subscribe to {topic}",
                 throttle_duration_sec=2.0)
             return False
-        self.get_logger().warn(f"no {topic} subscriber: skipped")
+        self._log("warn", f"no {topic} subscriber: skipped")
         return True
 
     def _pause(self, seconds):
@@ -487,12 +509,12 @@ class WaypointMove(Node):
         self.checked = True
         if self.peak < check["below"]:
             self.empty = self.final = True
-            self.get_logger().info(
+            self._log("info",
                 f'peak {self.peak:.2f} N < {check["below"]} N over {pushed:.0f} mm: '
                 f'gripper empty, final push to y={check["goal_y"]}')
             self._push()
         else:
-            self.get_logger().info(
+            self._log("info",
                 f'peak {self.peak:.2f} N over {pushed:.0f} mm: rod gripped')
 
     def _offset(self):
@@ -505,13 +527,13 @@ class WaypointMove(Node):
         the next offset."""
         self.rc.speedStop(DECEL_L)
         y = self._tcp_base_link()[1]
-        self.get_logger().info(f"contact at y={y:.4f} m (force={self.force:.2f} N)")
+        self._log("info", f"contact at y={y:.4f} m (force={self.force:.2f} N)")
         reset = self.p["search_reset_mm"] / 1000
         if (self.contact_y is None
                 or self.push_dir * (y - self.contact_y) >= reset):
             if self.contact_y is not None:
                 self.center = self._offset()
-                self.get_logger().info(
+                self._log("info",
                     "further into the hole: new search around "
                     f"x={self.center[0] * 1000:+.1f} "
                     f"z={self.center[1] * 1000:+.1f} mm")
@@ -543,7 +565,7 @@ class WaypointMove(Node):
         rotvec = (Rotation.from_rotvec(wp["pose"][3:])
                   * Rotation.from_euler('z', rot, degrees=True)).as_rotvec()
         target = [-(gx + dx), -y, gz + dz, *rotvec]   # UR base
-        self.get_logger().warn(
+        self._log("warn",
             f"search offset {self.search}/{len(self.offsets) - 1} at y={y_now:.4f} m: "
             f"x={dx * 1000:+.1f} z={dz * 1000:+.1f} mm rot={rot:+.1f} deg "
             f"{'feed' if self.feed else 'no feed'} (force={self.force:.2f} N)")
@@ -555,7 +577,7 @@ class WaypointMove(Node):
     def _force_stop(self, why):
         self._stop_motion()
         self.state = "WAIT"
-        self.get_logger().warn(f"stopped: {why} (force={self.force:.2f} N)")
+        self._log("warn", f"stopped: {why} (force={self.force:.2f} N)")
 
     def _fault(self, why):
         try:
@@ -563,9 +585,89 @@ class WaypointMove(Node):
         except Exception:
             pass
         self.state = "FAULT"
-        self.get_logger().error(f"FAULT: {why}; restart the node to continue")
+        self._log("error", f"FAULT: {why}; restart the node to continue")
+
+    # ---- log ---------------------------------------------------------------
+    def _log(self, level, text):
+        """Log a line (info / warn / error) and keep it as a run-log event."""
+        # One call per severity, each on its own line: rclpy ties a severity
+        # to the calling line and raises if one line logs at two severities.
+        if level == "info":
+            self.get_logger().info(text)
+        elif level == "warn":
+            self.get_logger().warning(text)
+        else:
+            self.get_logger().error(text)
+        try:                   # a log bug must never stop the run
+            idx = min(self.idx, len(self.waypoints) - 1)
+            try:
+                t = self.rr.getTimestamp()
+            except Exception:  # link gone (FAULT): host_t still orders it
+                t = ""
+            self.events.append({
+                "t": t,
+                "host_t": round(time.monotonic() - self._t0, 4),
+                "step": idx + 1, "step_name": self.waypoints[idx]["name"],
+                "level": level, "text": text})
+        except Exception:
+            pass
+
+    def _log_row(self):
+        """One ticks.csv row; add columns here."""
+        now = time.monotonic()
+        wp = self.waypoints[self.idx]
+        x, y, z = self._tcp_base_link()
+        vx, vy, vz = self.rr.getActualTCPSpeed()[:3]
+        inserting = wp["move"] == "insert" and self.push_y0 is not None
+        zone = self.zone if inserting else {}
+        self.rows.append({
+            "t": self.rr.getTimestamp(),             # robot clock, s
+            "host_t": round(now - self._t0, 4),      # s since start
+            "step": self.idx + 1, "step_name": wp["name"], "state": self.state,
+            "x": x, "y": y, "z": z,                  # base_link, m
+            "vx": -vx, "vy": -vy, "vz": vz,          # base_link, m/s
+            "force": self.force, "force_raw": self.force_raw,
+            "force_age": round(now - self.t_force, 4),
+            "distance": self.distance, "distance_raw": self.distance_raw,
+            "distance_age": round(now - self.t_distance, 4),
+            "zone": wp["zones"].index(zone) if zone in wp.get("zones", []) else "",
+            "threshold": zone.get("threshold", ""),
+            "contact": zone.get("contact", ""),
+            "search": self.search if inserting else "",
+            "peak": self.peak if inserting else "",
+        })
+
+    def save_log(self, end):
+        """Write the run log (if log_dir is set); end = DONE / FAULT / stopped."""
+        if not self.p["log_dir"] or not self.rows:   # off, or never ran a tick
+            return
+        out = Path(self.p["log_dir"]) / f'{self.t_start}_{self.p["log_label"]}'
+        out.mkdir(parents=True, exist_ok=True)
+        for name, rows in (("ticks.csv", self.rows), ("events.csv", self.events)):
+            if rows:
+                with open(out / name, "w", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=list(rows[0]))
+                    w.writeheader()
+                    w.writerows(rows)
+        try:
+            commit = subprocess.run(
+                ["git", "describe", "--always", "--dirty"], capture_output=True,
+                text=True, cwd=Path(__file__).parent).stdout.strip()
+        except Exception:
+            commit = ""
+        meta = {"label": self.p["log_label"], "start": self.t_start,
+                "end": time.strftime("%Y%m%d-%H%M%S"), "end_state": end,
+                "commit": commit, "params": self.p, "steps": self.steps}
+        (out / "meta.json").write_text(json.dumps(meta, indent=1, default=str))
+        self.get_logger().info(f"log written to {out}")
 
     # ---- callbacks -------------------------------------------------------
+    def _on_force_raw(self, msg):
+        self.force_raw = msg.data
+
+    def _on_distance_raw(self, msg):
+        self.distance_raw = msg.data
+
     def _on_distance(self, msg):
         self.distance, self.t_distance = msg.data, time.monotonic()
 
@@ -602,6 +704,12 @@ class WaypointMove(Node):
             self._fault("robot link lost, protective/emergency stop, "
                         "or control script not running")
             return
+        if self.p["log_dir"]:
+            try:
+                self._log_row()
+            except Exception as e:   # a log bug must never stop the run
+                self.get_logger().error(f"run log row failed: {e!r}",
+                                        throttle_duration_sec=5.0)
 
         if self.state in ACTIVE:
             if self.use_force and time.monotonic() - self.t_force > self.stale:
@@ -613,13 +721,13 @@ class WaypointMove(Node):
             if why:
                 self.rc.speedStop(DECEL_L)
                 d = "-" if self.distance is None else f"{self.distance * 1000:.1f} mm"
-                self.get_logger().info(
+                self._log("info",
                     f"inserted after {self.search} search offset(s), stopped by {why}: "
                     f"y={self._tcp_base_link()[1]:.4f} m, distance={d}")
                 self._pause(self.p["pause_s"])
             elif self._limits() != self.zone:   # entered the next zone
                 self._push()
-                self.get_logger().info(
+                self._log("info",
                     f'zone until y={self.zone["until_y"]}: '
                     f'{self.zone["speed"]} m/s, threshold '
                     f'{self.zone["threshold"]} N, contact {self.zone["contact"]} N')
@@ -653,13 +761,14 @@ class WaypointMove(Node):
                 self.push_y0, self.checked, self.final = None, False, False
                 if self.idx >= len(self.waypoints):
                     self.state = "DONE"
-                    self.get_logger().info("all steps completed")
+                    self._log("info", "all steps completed")
                 else:
                     self.state = "WAIT"
 
         elif self.state == "WAIT" and (
                 self.waypoints[self.idx]["move"] in NOT_MOVES
-                or self._force_ok()):
+                or (self.waypoints[self.idx]["unless_empty"] and self.empty)
+                or self._force_ok()):   # a skipped step needn't wait for low force
             self._start_step()
 
     def shutdown(self):
@@ -687,6 +796,19 @@ def run(steps, **params):
         pass
     finally:
         if node is not None:
+            # Log first: the RTDE shutdown can hang on a dead link (then the
+            # run gets killed and the log was lost). DONE / FAULT have
+            # already stopped the robot; Ctrl+C: stop it first.
+            end = node.state if node.state in ("DONE", "FAULT") else "stopped"
+            if end == "stopped":
+                try:
+                    node._stop_motion()
+                except Exception:
+                    pass
+            try:
+                node.save_log(end)
+            except Exception as e:
+                print(f"run log not written: {e}")
             node.shutdown()
             node.destroy_node()
         if rclpy.ok():

@@ -1,0 +1,8 @@
+run,end_state,cycle_s,empty_at,final_y_m,final_distance_mm,contacts,search_offsets,force_stops,insert_peaks_N,rtde_pauses,fault
+20261205-190236_log_check,stopped,15.7,,,,1,0,0,1.90,0,
+20261205-190541_log_check,stopped,0.4,,,,0,0,0,,0,
+20261205-195929_log_check,FAULT,10.8,,,,0,0,0,,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-200030_log_check,DONE,208.4,regrip 5: insert,0.0456,24.8,24,169,0,10.80 6.30 6.36 9.77 9.17 1.36,1,
+20261205-201310_log_check,FAULT,4.6,,,,0,0,0,,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-201337_log_check,DONE,106.7,regrip 5: insert,0.0457,21.8,6,32,0,6.15 6.58 5.50 7.96 6.89 0.97,0,
+20261205-202345_log_check,DONE,97.4,regrip 5: insert,0.0455,26.2,5,32,0,6.79 7.12 6.57 7.88 6.35 0.97,0,

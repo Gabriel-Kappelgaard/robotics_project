@@ -1,0 +1,185 @@
+[INFO] [1796489451.212420581] [waypoint_move]: connecting to 192.168.1.254
+[INFO] [1796489451.739953998] [waypoint_move]: force stop at 5.0 N, waiting for /arduino_force
+[INFO] [1796489451.758971413] [waypoint_move]: [1/43] gripper: open gripper
+[INFO] [1796489453.418872158] [waypoint_move]: [2/43] pose: above pick
+[INFO] [1796489458.959393675] [waypoint_move]: [3/43] linear: down to pick
+[INFO] [1796489459.939259966] [waypoint_move]: [4/43] gripper: grab the rod
+[INFO] [1796489460.979285347] [waypoint_move]: [5/43] linear: up from pick
+[INFO] [1796489461.979571037] [waypoint_move]: [6/43] pose: above place
+[INFO] [1796489467.539275658] [waypoint_move]: [7/43] insert: insert
+[INFO] [1796489474.099542399] [waypoint_move]: zone until y=0.053: 0.0075 m/s, threshold 5.0 N, contact 4.0 N
+[INFO] [1796489475.499220482] [waypoint_move]: contact at y=0.0850 m (force=-4.32 N)
+[WARN] [1796489475.501937098] [waypoint_move]: search offset 1/80 at y=0.0850 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-4.32 N)
+[WARN] [1796489475.596367993] [waypoint_move]: search offset 2/80 at y=0.0850 m: x=+0.2 z=+0.2 mm rot=-0.5 deg no feed (force=-5.16 N)
+[WARN] [1796489476.242087623] [waypoint_move]: search offset 3/80 at y=0.0850 m: x=+0.0 z=+0.2 mm rot=+0.5 deg no feed (force=-5.45 N)
+[INFO] [1796489481.798902664] [waypoint_move]: contact at y=0.0687 m (force=-4.08 N)
+[INFO] [1796489481.800639698] [waypoint_move]: further into the hole: new search around x=+0.0 z=+0.2 mm
+[WARN] [1796489481.803541595] [waypoint_move]: search offset 1/80 at y=0.0688 m: x=+0.2 z=+0.2 mm rot=+0.5 deg feed (force=-4.08 N)
+[INFO] [1796489482.643740905] [waypoint_move]: contact at y=0.0672 m (force=-4.18 N)
+[INFO] [1796489482.645284990] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.2 mm
+[WARN] [1796489482.652731160] [waypoint_move]: search offset 1/80 at y=0.0672 m: x=+0.5 z=+0.2 mm rot=+0.5 deg feed (force=-4.18 N)
+[INFO] [1796489483.366711154] [waypoint_move]: inserted after 1 search offset(s), stopped by distance: y=0.0661 m, distance=30.4 mm
+[INFO] [1796489483.499105237] [waypoint_move]: [8/43] gripper: release the rod
+[INFO] [1796489484.520350894] [waypoint_move]: [9/43] linear: regrip 1: back
+[INFO] [1796489485.340102204] [waypoint_move]: [10/43] gripper: regrip 1: grab
+[INFO] [1796489486.958865879] [waypoint_move]: [11/43] insert: regrip 1: insert
+[INFO] [1796489487.771427922] [waypoint_move]: contact at y=0.0800 m (force=-4.03 N)
+[WARN] [1796489487.774407468] [waypoint_move]: search offset 1/80 at y=0.0800 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-4.03 N)
+[WARN] [1796489487.973024923] [waypoint_move]: search offset 2/80 at y=0.0799 m: x=+0.2 z=+0.2 mm rot=-0.5 deg no feed (force=-5.14 N)
+[INFO] [1796489489.710141550] [waypoint_move]: contact at y=0.0772 m (force=-4.20 N)
+[INFO] [1796489489.712041983] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.2 mm
+[WARN] [1796489489.714683667] [waypoint_move]: search offset 1/80 at y=0.0772 m: x=+0.5 z=+0.2 mm rot=+0.5 deg feed (force=-4.20 N)
+[WARN] [1796489490.979559290] [waypoint_move]: search offset 2/80 at y=0.0770 m: x=+0.5 z=+0.5 mm rot=-0.5 deg feed (force=-4.09 N)
+[INFO] [1796489493.345774069] [waypoint_move]: contact at y=0.0726 m (force=-4.06 N)
+[INFO] [1796489493.347241049] [waypoint_move]: further into the hole: new search around x=+0.5 z=+0.5 mm
+[WARN] [1796489493.349751087] [waypoint_move]: search offset 1/80 at y=0.0727 m: x=+0.8 z=+0.5 mm rot=+0.5 deg feed (force=-4.06 N)
+[WARN] [1796489494.620302465] [waypoint_move]: search offset 2/80 at y=0.0724 m: x=+0.8 z=+0.8 mm rot=-0.5 deg feed (force=-4.39 N)
+[INFO] [1796489497.038230464] [waypoint_move]: contact at y=0.0680 m (force=-4.03 N)
+[INFO] [1796489497.039586520] [waypoint_move]: further into the hole: new search around x=+0.8 z=+0.8 mm
+[WARN] [1796489497.042097187] [waypoint_move]: search offset 1/80 at y=0.0680 m: x=+1.0 z=+0.8 mm rot=+0.5 deg feed (force=-4.03 N)
+[WARN] [1796489498.339792778] [waypoint_move]: search offset 2/80 at y=0.0678 m: x=+1.0 z=+1.0 mm rot=-0.5 deg feed (force=-4.36 N)
+[INFO] [1796489499.964817730] [waypoint_move]: inserted after 2 search offset(s), stopped by distance: y=0.0662 m, distance=30.4 mm
+[INFO] [1796489500.098532452] [waypoint_move]: [12/43] gripper: regrip 1: release
+[INFO] [1796489501.139421172] [waypoint_move]: [13/43] linear: regrip 2: back
+[INFO] [1796489501.958775993] [waypoint_move]: [14/43] gripper: regrip 2: grab
+[INFO] [1796489502.999175670] [waypoint_move]: [15/43] insert: regrip 2: insert
+[INFO] [1796489504.170203445] [waypoint_move]: contact at y=0.0786 m (force=-4.03 N)
+[WARN] [1796489504.172208086] [waypoint_move]: search offset 1/80 at y=0.0786 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-4.03 N)
+[WARN] [1796489504.921400452] [waypoint_move]: search offset 2/80 at y=0.0784 m: x=+0.2 z=+0.2 mm rot=-0.5 deg no feed (force=-5.10 N)
+[INFO] [1796489508.249136803] [waypoint_move]: contact at y=0.0706 m (force=-4.08 N)
+[INFO] [1796489508.251464929] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.2 mm
+[WARN] [1796489508.253829139] [waypoint_move]: search offset 1/80 at y=0.0706 m: x=+0.5 z=+0.2 mm rot=+0.5 deg feed (force=-4.08 N)
+[WARN] [1796489509.174270206] [waypoint_move]: search offset 2/80 at y=0.0704 m: x=+0.5 z=+0.5 mm rot=-0.5 deg no feed (force=-5.18 N)
+[INFO] [1796489511.669007816] [waypoint_move]: contact at y=0.0658 m (force=-4.10 N)
+[INFO] [1796489511.670573645] [waypoint_move]: further into the hole: new search around x=+0.5 z=+0.5 mm
+[WARN] [1796489511.673596671] [waypoint_move]: search offset 1/80 at y=0.0658 m: x=+0.8 z=+0.5 mm rot=+0.5 deg feed (force=-4.10 N)
+[WARN] [1796489512.509801102] [waypoint_move]: search offset 2/80 at y=0.0656 m: x=+0.8 z=+0.8 mm rot=-0.5 deg no feed (force=-5.18 N)
+[INFO] [1796489513.987898759] [waypoint_move]: contact at y=0.0647 m (force=-4.38 N)
+[INFO] [1796489513.989010123] [waypoint_move]: further into the hole: new search around x=+0.8 z=+0.8 mm
+[WARN] [1796489513.991890435] [waypoint_move]: search offset 1/80 at y=0.0647 m: x=+1.0 z=+0.8 mm rot=+0.5 deg feed (force=-4.38 N)
+[WARN] [1796489514.086861566] [waypoint_move]: search offset 2/80 at y=0.0647 m: x=+1.0 z=+1.0 mm rot=-0.5 deg no feed (force=-5.16 N)
+[WARN] [1796489514.599495819] [waypoint_move]: search offset 3/80 at y=0.0647 m: x=+0.8 z=+1.0 mm rot=+0.5 deg feed (force=-4.68 N)
+[WARN] [1796489515.390516330] [waypoint_move]: search offset 4/80 at y=0.0645 m: x=+0.5 z=+1.0 mm rot=-0.5 deg no feed (force=-5.00 N)
+[INFO] [1796489516.857942345] [waypoint_move]: contact at y=0.0634 m (force=-4.25 N)
+[INFO] [1796489516.859866286] [waypoint_move]: further into the hole: new search around x=+0.5 z=+1.0 mm
+[WARN] [1796489516.862311678] [waypoint_move]: search offset 1/80 at y=0.0633 m: x=+0.8 z=+1.0 mm rot=+0.5 deg feed (force=-4.25 N)
+[WARN] [1796489517.619086581] [waypoint_move]: search offset 2/80 at y=0.0631 m: x=+0.8 z=+1.2 mm rot=-0.5 deg no feed (force=-5.17 N)
+[INFO] [1796489519.426341744] [waypoint_move]: inserted after 2 search offset(s), stopped by distance: y=0.0629 m, distance=29.7 mm
+[INFO] [1796489519.559406463] [waypoint_move]: [16/43] gripper: regrip 2: release
+[INFO] [1796489520.598298102] [waypoint_move]: [17/43] linear: regrip 3: back
+[INFO] [1796489522.278781159] [waypoint_move]: [18/43] gripper: regrip 3: grab
+[INFO] [1796489523.319278523] [waypoint_move]: [19/43] insert: regrip 3: insert
+[INFO] [1796489525.838274566] [waypoint_move]: peak 2.95 N over 25 mm: rod gripped
+[INFO] [1796489527.599311480] [waypoint_move]: zone until y=0.09000000000000001: 0.003 m/s, threshold 5.0 N, contact 2.0 N
+[INFO] [1796489527.688826913] [waypoint_move]: contact at y=0.1091 m (force=-3.70 N)
+[WARN] [1796489527.691987063] [waypoint_move]: search offset 1/80 at y=0.1091 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-3.70 N)
+[WARN] [1796489528.539424232] [waypoint_move]: search offset 2/80 at y=0.1089 m: x=+0.2 z=+0.2 mm rot=-0.5 deg feed (force=-4.49 N)
+[INFO] [1796489531.094251300] [waypoint_move]: contact at y=0.1067 m (force=-2.03 N)
+[INFO] [1796489531.096318277] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.2 mm
+[WARN] [1796489531.097990212] [waypoint_move]: search offset 1/80 at y=0.1067 m: x=+0.5 z=+0.2 mm rot=+0.5 deg feed (force=-2.03 N)
+[WARN] [1796489532.378515561] [waypoint_move]: search offset 2/80 at y=0.1064 m: x=+0.5 z=+0.5 mm rot=-0.5 deg feed (force=-3.53 N)
+[INFO] [1796489534.227138019] [waypoint_move]: contact at y=0.1053 m (force=-2.08 N)
+[INFO] [1796489534.228317785] [waypoint_move]: further into the hole: new search around x=+0.5 z=+0.5 mm
+[WARN] [1796489534.230400057] [waypoint_move]: search offset 1/80 at y=0.1053 m: x=+0.8 z=+0.5 mm rot=+0.5 deg feed (force=-2.08 N)
+[WARN] [1796489535.498911880] [waypoint_move]: search offset 2/80 at y=0.1051 m: x=+0.8 z=+0.8 mm rot=-0.5 deg feed (force=-3.31 N)
+[WARN] [1796489536.759104205] [waypoint_move]: search offset 3/80 at y=0.1048 m: x=+0.5 z=+0.8 mm rot=+0.5 deg feed (force=-2.15 N)
+[WARN] [1796489538.059052237] [waypoint_move]: search offset 4/80 at y=0.1046 m: x=+0.2 z=+0.8 mm rot=-0.5 deg feed (force=-3.61 N)
+[INFO] [1796489540.518457269] [waypoint_move]: contact at y=0.1026 m (force=-2.01 N)
+[INFO] [1796489540.519869136] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.8 mm
+[WARN] [1796489540.521787704] [waypoint_move]: search offset 1/80 at y=0.1026 m: x=+0.5 z=+0.8 mm rot=+0.5 deg feed (force=-2.01 N)
+[WARN] [1796489541.818533768] [waypoint_move]: search offset 2/80 at y=0.1024 m: x=+0.5 z=+1.0 mm rot=-0.5 deg feed (force=-3.18 N)
+[WARN] [1796489543.079100188] [waypoint_move]: search offset 3/80 at y=0.1021 m: x=+0.2 z=+1.0 mm rot=+0.5 deg feed (force=-2.24 N)
+[WARN] [1796489544.358553172] [waypoint_move]: search offset 4/80 at y=0.1019 m: x=+0.0 z=+1.0 mm rot=-0.5 deg feed (force=-3.51 N)
+[INFO] [1796489546.179027085] [waypoint_move]: contact at y=0.1008 m (force=-2.01 N)
+[INFO] [1796489546.180129213] [waypoint_move]: further into the hole: new search around x=+0.0 z=+1.0 mm
+[WARN] [1796489546.181880253] [waypoint_move]: search offset 1/80 at y=0.1008 m: x=+0.2 z=+1.0 mm rot=+0.5 deg feed (force=-2.01 N)
+[WARN] [1796489547.458808750] [waypoint_move]: search offset 2/80 at y=0.1006 m: x=+0.2 z=+1.2 mm rot=-0.5 deg feed (force=-3.12 N)
+[WARN] [1796489548.741427463] [waypoint_move]: search offset 3/80 at y=0.1003 m: x=+0.0 z=+1.2 mm rot=+0.5 deg feed (force=-2.56 N)
+[WARN] [1796489550.019404226] [waypoint_move]: search offset 4/80 at y=0.1001 m: x=-0.2 z=+1.2 mm rot=-0.5 deg feed (force=-3.78 N)
+[WARN] [1796489551.898461174] [waypoint_move]: search offset 5/80 at y=0.0998 m: x=-0.2 z=+1.0 mm rot=+0.5 deg feed (force=-2.25 N)
+[WARN] [1796489553.159183084] [waypoint_move]: search offset 6/80 at y=0.0996 m: x=-0.2 z=+0.8 mm rot=-0.5 deg feed (force=-3.90 N)
+[INFO] [1796489557.777281382] [waypoint_move]: contact at y=0.0943 m (force=-2.07 N)
+[INFO] [1796489557.778871653] [waypoint_move]: further into the hole: new search around x=-0.2 z=+0.8 mm
+[WARN] [1796489557.781453054] [waypoint_move]: search offset 1/80 at y=0.0943 m: x=+0.0 z=+0.8 mm rot=+0.5 deg feed (force=-2.07 N)
+[WARN] [1796489559.079032116] [waypoint_move]: search offset 2/80 at y=0.0941 m: x=+0.0 z=+1.0 mm rot=-0.5 deg feed (force=-2.91 N)
+[INFO] [1796489560.667508410] [waypoint_move]: contact at y=0.0934 m (force=-2.17 N)
+[WARN] [1796489560.669592824] [waypoint_move]: search offset 3/80 at y=0.0934 m: x=-0.2 z=+1.0 mm rot=+0.5 deg feed (force=-2.17 N)
+[WARN] [1796489561.959363243] [waypoint_move]: search offset 4/80 at y=0.0931 m: x=-0.5 z=+1.0 mm rot=-0.5 deg feed (force=-3.48 N)
+[WARN] [1796489563.219394990] [waypoint_move]: search offset 5/80 at y=0.0929 m: x=-0.5 z=+0.8 mm rot=+0.5 deg feed (force=-1.98 N)
+[WARN] [1796489564.478656568] [waypoint_move]: search offset 6/80 at y=0.0926 m: x=-0.5 z=+0.5 mm rot=-0.5 deg feed (force=-3.65 N)
+[INFO] [1796489567.298540923] [waypoint_move]: zone until y=0.053: 0.0075 m/s, threshold 5.0 N, contact 4.0 N
+[INFO] [1796489573.704875220] [waypoint_move]: inserted after 6 search offset(s), stopped by distance: y=0.0654 m, distance=30.2 mm
+[INFO] [1796489573.838292044] [waypoint_move]: [20/43] gripper: regrip 3: release
+[INFO] [1796489574.878270573] [waypoint_move]: [21/43] linear: regrip 4: back
+[INFO] [1796489576.538267246] [waypoint_move]: [22/43] gripper: regrip 4: grab
+[INFO] [1796489577.578440160] [waypoint_move]: [23/43] insert: regrip 4: insert
+[INFO] [1796489580.078430346] [waypoint_move]: peak 2.09 N over 25 mm: rod gripped
+[INFO] [1796489581.851152427] [waypoint_move]: contact at y=0.1099 m (force=-3.13 N)
+[WARN] [1796489581.852705640] [waypoint_move]: search offset 1/80 at y=0.1099 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-3.13 N)
+[WARN] [1796489582.700482226] [waypoint_move]: search offset 2/80 at y=0.1097 m: x=+0.2 z=+0.2 mm rot=-0.5 deg feed (force=-4.06 N)
+[INFO] [1796489589.238007547] [waypoint_move]: contact at y=0.1023 m (force=-2.11 N)
+[INFO] [1796489589.239231578] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.2 mm
+[WARN] [1796489589.241223419] [waypoint_move]: search offset 1/80 at y=0.1024 m: x=+0.5 z=+0.2 mm rot=+0.5 deg feed (force=-2.11 N)
+[WARN] [1796489590.519052187] [waypoint_move]: search offset 2/80 at y=0.1021 m: x=+0.5 z=+0.5 mm rot=-0.5 deg feed (force=-3.54 N)
+[INFO] [1796489592.228499103] [waypoint_move]: contact at y=0.1012 m (force=-2.03 N)
+[INFO] [1796489592.229654331] [waypoint_move]: further into the hole: new search around x=+0.5 z=+0.5 mm
+[WARN] [1796489592.231982859] [waypoint_move]: search offset 1/80 at y=0.1012 m: x=+0.8 z=+0.5 mm rot=+0.5 deg feed (force=-2.03 N)
+[WARN] [1796489593.519116198] [waypoint_move]: search offset 2/80 at y=0.1010 m: x=+0.8 z=+0.8 mm rot=-0.5 deg feed (force=-3.32 N)
+[WARN] [1796489594.799213518] [waypoint_move]: search offset 3/80 at y=0.1008 m: x=+0.5 z=+0.8 mm rot=+0.5 deg feed (force=-2.14 N)
+[WARN] [1796489596.078958588] [waypoint_move]: search offset 4/80 at y=0.1005 m: x=+0.2 z=+0.8 mm rot=-0.5 deg feed (force=-3.38 N)
+[INFO] [1796489598.250477924] [waypoint_move]: contact at y=0.0989 m (force=-2.03 N)
+[INFO] [1796489598.251248153] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.8 mm
+[WARN] [1796489598.253579412] [waypoint_move]: search offset 1/80 at y=0.0989 m: x=+0.5 z=+0.8 mm rot=+0.5 deg feed (force=-2.03 N)
+[WARN] [1796489599.519371118] [waypoint_move]: search offset 2/80 at y=0.0986 m: x=+0.5 z=+1.0 mm rot=-0.5 deg feed (force=-3.26 N)
+[WARN] [1796489600.779616156] [waypoint_move]: search offset 3/80 at y=0.0984 m: x=+0.2 z=+1.0 mm rot=+0.5 deg feed (force=-2.57 N)
+[WARN] [1796489602.059502994] [waypoint_move]: search offset 4/80 at y=0.0981 m: x=+0.0 z=+1.0 mm rot=-0.5 deg feed (force=-4.00 N)
+[WARN] [1796489603.318981051] [waypoint_move]: search offset 5/80 at y=0.0979 m: x=+0.0 z=+0.8 mm rot=+0.5 deg feed (force=-2.00 N)
+[WARN] [1796489604.598403810] [waypoint_move]: search offset 6/80 at y=0.0976 m: x=+0.0 z=+0.5 mm rot=-0.5 deg feed (force=-4.02 N)
+[INFO] [1796489610.679283785] [waypoint_move]: zone until y=0.053: 0.0075 m/s, threshold 5.0 N, contact 4.0 N
+[INFO] [1796489617.844532448] [waypoint_move]: inserted after 6 search offset(s), stopped by distance: y=0.0652 m, distance=30.2 mm
+[INFO] [1796489617.978801332] [waypoint_move]: [24/43] gripper: regrip 4: release
+[INFO] [1796489619.018405167] [waypoint_move]: [25/43] linear: regrip 5: back
+[INFO] [1796489620.698505084] [waypoint_move]: [26/43] gripper: regrip 5: grab
+[INFO] [1796489621.739417775] [waypoint_move]: [27/43] insert: regrip 5: insert
+[INFO] [1796489624.284292949] [waypoint_move]: peak 1.15 N < 2.0 N over 25 mm: gripper empty, final push to y=0.031
+[INFO] [1796489626.059235808] [waypoint_move]: zone until y=0.09000000000000001: 0.003 m/s, threshold 5.0 N, contact 2.0 N
+[INFO] [1796489626.989027047] [waypoint_move]: contact at y=0.1077 m (force=-2.16 N)
+[WARN] [1796489626.992833514] [waypoint_move]: search offset 1/80 at y=0.1077 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-2.16 N)
+[WARN] [1796489627.839530687] [waypoint_move]: search offset 2/80 at y=0.1075 m: x=+0.2 z=+0.2 mm rot=-0.5 deg feed (force=-3.42 N)
+[INFO] [1796489635.828504858] [waypoint_move]: contact at y=0.0969 m (force=-2.06 N)
+[INFO] [1796489635.829936204] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.2 mm
+[WARN] [1796489635.832532122] [waypoint_move]: search offset 1/80 at y=0.0969 m: x=+0.5 z=+0.2 mm rot=+0.5 deg feed (force=-2.06 N)
+[WARN] [1796489637.099883034] [waypoint_move]: search offset 2/80 at y=0.0966 m: x=+0.5 z=+0.5 mm rot=-0.5 deg feed (force=-4.15 N)
+[INFO] [1796489638.728430050] [waypoint_move]: contact at y=0.0958 m (force=-2.06 N)
+[INFO] [1796489638.731931939] [waypoint_move]: further into the hole: new search around x=+0.5 z=+0.5 mm
+[WARN] [1796489638.736637815] [waypoint_move]: search offset 1/80 at y=0.0958 m: x=+0.8 z=+0.5 mm rot=+0.5 deg feed (force=-2.06 N)
+[WARN] [1796489640.000119045] [waypoint_move]: search offset 2/80 at y=0.0956 m: x=+0.8 z=+0.8 mm rot=-0.5 deg feed (force=-3.74 N)
+[WARN] [1796489641.300359687] [waypoint_move]: search offset 3/80 at y=0.0953 m: x=+0.5 z=+0.8 mm rot=+0.5 deg feed (force=-2.43 N)
+[WARN] [1796489642.600083359] [waypoint_move]: search offset 4/80 at y=0.0951 m: x=+0.2 z=+0.8 mm rot=-0.5 deg feed (force=-4.10 N)
+[INFO] [1796489644.473628595] [waypoint_move]: contact at y=0.0939 m (force=-2.04 N)
+[INFO] [1796489644.475073357] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.8 mm
+[WARN] [1796489644.479295999] [waypoint_move]: search offset 1/80 at y=0.0939 m: x=+0.5 z=+0.8 mm rot=+0.5 deg feed (force=-2.04 N)
+[WARN] [1796489645.779365022] [waypoint_move]: search offset 2/80 at y=0.0937 m: x=+0.5 z=+1.0 mm rot=-0.5 deg feed (force=-3.21 N)
+[WARN] [1796489647.079235527] [waypoint_move]: search offset 3/80 at y=0.0934 m: x=+0.2 z=+1.0 mm rot=+0.5 deg feed (force=-2.36 N)
+[WARN] [1796489648.379351330] [waypoint_move]: search offset 4/80 at y=0.0932 m: x=+0.0 z=+1.0 mm rot=-0.5 deg feed (force=-3.79 N)
+[WARN] [1796489649.660741646] [waypoint_move]: search offset 5/80 at y=0.0930 m: x=+0.0 z=+0.8 mm rot=+0.5 deg feed (force=-2.16 N)
+[WARN] [1796489651.579284136] [waypoint_move]: search offset 6/80 at y=0.0927 m: x=+0.0 z=+0.5 mm rot=-0.5 deg feed (force=-3.79 N)
+[INFO] [1796489654.522021191] [waypoint_move]: zone until y=0.053: 0.0075 m/s, threshold 5.0 N, contact 4.0 N
+[INFO] [1796489665.384599388] [waypoint_move]: inserted after 6 search offset(s), stopped by distance: y=0.0489 m, distance=19.9 mm
+[INFO] [1796489665.518182046] [waypoint_move]: skip regrip 5: release (gripper was empty)
+[INFO] [1796489665.558812667] [waypoint_move]: skip regrip 6: back (gripper was empty)
+[INFO] [1796489665.598544980] [waypoint_move]: skip regrip 6: grab (gripper was empty)
+[INFO] [1796489665.638844403] [waypoint_move]: skip regrip 6: insert (gripper was empty)
+[INFO] [1796489665.678843022] [waypoint_move]: skip regrip 6: release (gripper was empty)
+[INFO] [1796489665.718813398] [waypoint_move]: skip regrip 7: back (gripper was empty)
+[INFO] [1796489665.758761395] [waypoint_move]: skip regrip 7: grab (gripper was empty)
+[INFO] [1796489665.798777409] [waypoint_move]: skip regrip 7: insert (gripper was empty)
+[INFO] [1796489665.839459825] [waypoint_move]: skip regrip 7: release (gripper was empty)
+[INFO] [1796489665.882964501] [waypoint_move]: skip regrip 8: back (gripper was empty)
+[INFO] [1796489665.919019734] [waypoint_move]: skip regrip 8: grab (gripper was empty)
+[INFO] [1796489665.959773979] [waypoint_move]: skip regrip 8: insert (gripper was empty)
+[INFO] [1796489665.998397285] [waypoint_move]: skip regrip 8: release (gripper was empty)
+[INFO] [1796489666.039140976] [waypoint_move]: [41/43] gripper: release
+[INFO] [1796489667.079112880] [waypoint_move]: [42/43] linear: up from place
+[INFO] [1796489668.499978056] [waypoint_move]: [43/43] pose: home
+[INFO] [1796489674.119782920] [waypoint_move]: all steps completed

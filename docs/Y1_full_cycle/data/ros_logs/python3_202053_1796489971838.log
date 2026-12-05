@@ -1,0 +1,89 @@
+[INFO] [1796489972.148849551] [waypoint_move]: connecting to 192.168.1.254
+[INFO] [1796489972.754068120] [waypoint_move]: force stop at 5.0 N, waiting for /arduino_force
+[INFO] [1796489972.774254198] [waypoint_move]: [1/43] gripper: open gripper
+[INFO] [1796489973.812679681] [waypoint_move]: [2/43] pose: above pick
+[INFO] [1796489980.152959093] [waypoint_move]: [3/43] linear: down to pick
+[INFO] [1796489981.132387188] [waypoint_move]: [4/43] gripper: grab the rod
+[INFO] [1796489982.172544515] [waypoint_move]: [5/43] linear: up from pick
+[INFO] [1796489983.153754959] [waypoint_move]: [6/43] pose: above place
+[INFO] [1796489988.712607228] [waypoint_move]: [7/43] insert: insert
+[INFO] [1796489989.253438651] [waypoint_move]: zone until y=0.07500000000000001: 0.003 m/s, threshold 5.0 N, contact 2.0 N
+[INFO] [1796489994.398186859] [waypoint_move]: contact at y=0.0863 m (force=-2.17 N)
+[WARN] [1796489994.400831333] [waypoint_move]: search offset 1/80 at y=0.0863 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-2.17 N)
+[INFO] [1796490002.492999744] [waypoint_move]: zone until y=0.053: 0.02 m/s, threshold 5.0 N, contact 4.0 N
+[INFO] [1796490003.483570055] [waypoint_move]: inserted after 1 search offset(s), stopped by distance: y=0.0652 m, distance=30.2 mm
+[INFO] [1796490003.612398163] [waypoint_move]: [8/43] gripper: release the rod
+[INFO] [1796490004.653636813] [waypoint_move]: [9/43] linear: regrip 1: back
+[INFO] [1796490005.492916815] [waypoint_move]: [10/43] gripper: regrip 1: grab
+[INFO] [1796490006.532439712] [waypoint_move]: [11/43] insert: regrip 1: insert
+[INFO] [1796490007.439506750] [waypoint_move]: contact at y=0.0817 m (force=-2.13 N)
+[WARN] [1796490007.441988576] [waypoint_move]: search offset 1/80 at y=0.0817 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-2.13 N)
+[INFO] [1796490011.238519713] [waypoint_move]: contact at y=0.0770 m (force=-2.36 N)
+[INFO] [1796490011.239683950] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.0 mm
+[WARN] [1796490011.242094607] [waypoint_move]: search offset 1/80 at y=0.0770 m: x=+0.5 z=+0.0 mm rot=+0.5 deg feed (force=-2.36 N)
+[WARN] [1796490012.393020601] [waypoint_move]: search offset 2/80 at y=0.0767 m: x=+0.5 z=+0.2 mm rot=-0.5 deg feed (force=-2.63 N)
+[INFO] [1796490014.652715530] [waypoint_move]: zone until y=0.053: 0.02 m/s, threshold 5.0 N, contact 4.0 N
+[INFO] [1796490016.103452808] [waypoint_move]: inserted after 2 search offset(s), stopped by distance: y=0.0605 m, distance=30.4 mm
+[INFO] [1796490016.232978586] [waypoint_move]: [12/43] gripper: regrip 1: release
+[INFO] [1796490017.252630895] [waypoint_move]: [13/43] linear: regrip 2: back
+[INFO] [1796490018.172160456] [waypoint_move]: [14/43] gripper: regrip 2: grab
+[INFO] [1796490019.213438057] [waypoint_move]: [15/43] insert: regrip 2: insert
+[INFO] [1796490019.857647030] [waypoint_move]: contact at y=0.0820 m (force=-2.00 N)
+[WARN] [1796490019.860188495] [waypoint_move]: search offset 1/80 at y=0.0820 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-2.00 N)
+[WARN] [1796490020.696479340] [waypoint_move]: search offset 2/80 at y=0.0818 m: x=+0.2 z=+0.2 mm rot=-0.5 deg feed (force=-2.50 N)
+[INFO] [1796490026.272298207] [waypoint_move]: zone until y=0.053: 0.02 m/s, threshold 5.0 N, contact 4.0 N
+[INFO] [1796490027.785225210] [waypoint_move]: inserted after 2 search offset(s), stopped by distance: y=0.0615 m, distance=27.6 mm
+[INFO] [1796490027.912908276] [waypoint_move]: [16/43] gripper: regrip 2: release
+[INFO] [1796490028.952977906] [waypoint_move]: [17/43] linear: regrip 3: back
+[INFO] [1796490030.632870751] [waypoint_move]: [18/43] gripper: regrip 3: grab
+[INFO] [1796490031.672508089] [waypoint_move]: [19/43] insert: regrip 3: insert
+[INFO] [1796490034.177938791] [waypoint_move]: peak 2.86 N over 25 mm: rod gripped
+[INFO] [1796490037.402794777] [waypoint_move]: contact at y=0.0949 m (force=-2.94 N)
+[WARN] [1796490037.404641255] [waypoint_move]: search offset 1/80 at y=0.0949 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-2.94 N)
+[WARN] [1796490038.273155966] [waypoint_move]: search offset 2/80 at y=0.0946 m: x=+0.2 z=+0.2 mm rot=-0.5 deg feed (force=-3.70 N)
+[INFO] [1796490049.307556622] [waypoint_move]: contact at y=0.0806 m (force=-2.18 N)
+[INFO] [1796490049.308803143] [waypoint_move]: further into the hole: new search around x=+0.2 z=+0.2 mm
+[WARN] [1796490049.310733189] [waypoint_move]: search offset 1/80 at y=0.0806 m: x=+0.5 z=+0.2 mm rot=+0.5 deg feed (force=-2.18 N)
+[WARN] [1796490050.593307537] [waypoint_move]: search offset 2/80 at y=0.0804 m: x=+0.5 z=+0.5 mm rot=-0.5 deg feed (force=-3.47 N)
+[INFO] [1796490054.016858456] [waypoint_move]: contact at y=0.0769 m (force=-2.02 N)
+[INFO] [1796490054.017978947] [waypoint_move]: further into the hole: new search around x=+0.5 z=+0.5 mm
+[WARN] [1796490054.019825181] [waypoint_move]: search offset 1/80 at y=0.0769 m: x=+0.8 z=+0.5 mm rot=+0.5 deg feed (force=-2.02 N)
+[WARN] [1796490055.273384186] [waypoint_move]: search offset 2/80 at y=0.0766 m: x=+0.8 z=+0.8 mm rot=-0.5 deg feed (force=-2.84 N)
+[WARN] [1796490056.552476477] [waypoint_move]: search offset 3/80 at y=0.0764 m: x=+0.5 z=+0.8 mm rot=+0.5 deg feed (force=-2.71 N)
+[WARN] [1796490057.832737655] [waypoint_move]: search offset 4/80 at y=0.0762 m: x=+0.2 z=+0.8 mm rot=-0.5 deg feed (force=-3.41 N)
+[WARN] [1796490059.112855881] [waypoint_move]: search offset 5/80 at y=0.0759 m: x=+0.2 z=+0.5 mm rot=+0.5 deg feed (force=-2.31 N)
+[WARN] [1796490060.392743966] [waypoint_move]: search offset 6/80 at y=0.0757 m: x=+0.2 z=+0.2 mm rot=-0.5 deg feed (force=-3.83 N)
+[INFO] [1796490061.992986156] [waypoint_move]: zone until y=0.053: 0.02 m/s, threshold 5.0 N, contact 4.0 N
+[INFO] [1796490063.241752459] [waypoint_move]: inserted after 6 search offset(s), stopped by distance: y=0.0629 m, distance=30.4 mm
+[INFO] [1796490063.372510440] [waypoint_move]: [20/43] gripper: regrip 3: release
+[INFO] [1796490064.412907580] [waypoint_move]: [21/43] linear: regrip 4: back
+[INFO] [1796490066.072533225] [waypoint_move]: [22/43] gripper: regrip 4: grab
+[INFO] [1796490067.111942419] [waypoint_move]: [23/43] insert: regrip 4: insert
+[INFO] [1796490069.612040379] [waypoint_move]: peak 1.38 N < 2.0 N over 25 mm: gripper empty, final push to y=0.031
+[INFO] [1796490072.851935285] [waypoint_move]: zone until y=0.07500000000000001: 0.003 m/s, threshold 5.0 N, contact 2.0 N
+[INFO] [1796490072.932174139] [waypoint_move]: contact at y=0.0942 m (force=-2.89 N)
+[WARN] [1796490072.934122663] [waypoint_move]: search offset 1/80 at y=0.0941 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-2.89 N)
+[WARN] [1796490073.772615578] [waypoint_move]: search offset 2/80 at y=0.0939 m: x=+0.2 z=+0.2 mm rot=-0.5 deg feed (force=-3.67 N)
+[INFO] [1796490088.053227302] [waypoint_move]: zone until y=0.053: 0.02 m/s, threshold 5.0 N, contact 4.0 N
+[INFO] [1796490091.041983458] [waypoint_move]: inserted after 2 search offset(s), stopped by distance: y=0.0458 m, distance=19.0 mm
+[INFO] [1796490091.174102453] [waypoint_move]: skip regrip 4: release (gripper was empty)
+[INFO] [1796490091.211391648] [waypoint_move]: skip regrip 5: back (gripper was empty)
+[INFO] [1796490091.251443006] [waypoint_move]: skip regrip 5: grab (gripper was empty)
+[INFO] [1796490091.294370300] [waypoint_move]: skip regrip 5: insert (gripper was empty)
+[INFO] [1796490091.331898527] [waypoint_move]: skip regrip 5: release (gripper was empty)
+[INFO] [1796490091.371966278] [waypoint_move]: skip regrip 6: back (gripper was empty)
+[INFO] [1796490091.411924085] [waypoint_move]: skip regrip 6: grab (gripper was empty)
+[INFO] [1796490091.451999002] [waypoint_move]: skip regrip 6: insert (gripper was empty)
+[INFO] [1796490091.492363997] [waypoint_move]: skip regrip 6: release (gripper was empty)
+[INFO] [1796490091.532296576] [waypoint_move]: skip regrip 7: back (gripper was empty)
+[INFO] [1796490091.571990908] [waypoint_move]: skip regrip 7: grab (gripper was empty)
+[INFO] [1796490091.613038836] [waypoint_move]: skip regrip 7: insert (gripper was empty)
+[INFO] [1796490091.652978777] [waypoint_move]: skip regrip 7: release (gripper was empty)
+[INFO] [1796490091.692071555] [waypoint_move]: skip regrip 8: back (gripper was empty)
+[INFO] [1796490091.731916472] [waypoint_move]: skip regrip 8: grab (gripper was empty)
+[INFO] [1796490091.772120869] [waypoint_move]: skip regrip 8: insert (gripper was empty)
+[INFO] [1796490091.812067681] [waypoint_move]: skip regrip 8: release (gripper was empty)
+[INFO] [1796490091.851764566] [waypoint_move]: [41/43] gripper: release
+[INFO] [1796490092.891712585] [waypoint_move]: [42/43] linear: up from place
+[INFO] [1796490094.331968423] [waypoint_move]: [43/43] pose: home
+[INFO] [1796490100.032979811] [waypoint_move]: all steps completed

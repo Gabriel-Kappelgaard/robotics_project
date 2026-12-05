@@ -1,0 +1,2 @@
+t,host_t,step,step_name,level,text
+37115.85,10.8955,1,open gripper,error,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
