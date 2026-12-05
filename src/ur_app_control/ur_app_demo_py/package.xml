@@ -3,7 +3,7 @@
 <package format="3">
   <name>ur_app_demo</name>
   <version>0.0.0</version>
-  <description>UR5e waypoint and force-stop demos using ur_rtde</description>
+  <description>UR3e waypoint and force-stop demos using ur_rtde</description>
   <maintainer email="gabriel@kappelgaard.com">gabri</maintainer>
   <license>TODO: License declaration</license>
 
@@ -12,6 +12,7 @@
   <depend>rclpy</depend>
   <depend>std_msgs</depend>
   <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
   <depend>python3-serial</depend>
   <exec_depend>python3-scipy</exec_depend>
   <exec_depend>launch</exec_depend>

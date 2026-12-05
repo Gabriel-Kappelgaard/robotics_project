@@ -1,6 +1,6 @@
-# UR5e Motion over RTDE (ROS 2 Jazzy + ur_rtde)
+# UR3e Motion over RTDE (ROS 2 Jazzy + ur_rtde)
 
-Move a Universal Robots UR5e through a list of positions using
+Move a Universal Robots UR3e through a list of positions using
 [ur_rtde](https://sdurobotics.gitlab.io/ur_rtde/), and stop it when a force
 sensor on an Arduino crosses a threshold. ROS 2 is used around the robot: the
 Arduino bridge, the force topic and RViz.
@@ -13,7 +13,7 @@ checking**: check every path yourself before running it.
 |---|---|
 | OS | Ubuntu 24.04 |
 | ROS 2 | Jazzy |
-| Robot | UR5e (URSim in docker, or the real robot) |
+| Robot | UR3e (URSim in docker, or the real robot) |
 | Motion | ur_rtde |
 | Package | `ur_app_demo` (Python) |
 
@@ -33,6 +33,15 @@ Do the one-time [setup](#setup) first. Then:
 This opens a tmux session with URSim, RViz, the Arduino bridge and a shell with
 the waypoints command already typed. Use `--no-arduino` to run without the
 force sensor, and `./start_env.sh real` with `ROBOT_IP=<ip>` for the real robot.
+
+Add `--driver` to run UR's own driver (`ur_robot_driver`) instead of the RTDE
+view, for the robot's External Control program to connect to. The `shell`
+window prints the host IP to set in External Control (port 50002). While the
+driver runs, `waypoints` and `main.py` can't control the robot. For the UR3e:
+
+```bash
+ROBOT_IP=192.168.1.254 ./start_env.sh real --driver
+```
 
 In URSim, open the pendant at <http://localhost:6080/vnc.html>, power the robot
 on and release the brakes, then press Enter in the `shell` window.
@@ -63,7 +72,7 @@ ros2 launch ur_app_demo arduino_bridge.launch.py port:=/dev/ttyACM0
 
 **Terminal 2: waypoints + RViz**
 ```bash
-ros2 launch ur_app_demo waypoints.launch.py robot_ip:=127.0.0.1 threshold:=512
+ros2 launch ur_app_demo waypoints.launch.py robot_ip:=127.0.0.1 threshold:=5.0
 # without a force sensor:
 ros2 launch ur_app_demo waypoints.launch.py robot_ip:=127.0.0.1 force_stop:=false
 ```
@@ -103,10 +112,25 @@ STEPS = [
 | `"gripper": "close"` / `"open"` | Publish `1` / `0` on `/gripper_cmd`; the bridge sends `G1` / `G0` to the Arduino, which moves the gripper and switches the mass compensation |
 | `"pause": 2.0` | Wait, in seconds |
 
-A move can add `"speed"` to override the speed for that step. The force stop
+A move can add `"speed"` to override the speed for that step, and `"force_stop": False` to ignore the force thresholds for that move only (a dead sensor still stops it). No tare: the sensor has a fixed calibrated zero and subtracts the gripper's (+ rod's) own weight ([C6](docs/C6_remove_tare/README.md), [C3](docs/C3_gripper_mass/README.md)).
+
+**Insert** (for the rod): a `"pose"` step with `"insert": True` pushes the
+tool straight along y with a speed command (`speedL`, orientation unchanged)
+until it reaches the pose's y; the pose's x and z are where the hole should
+be. When the force reaches `CONTACT_THRESHOLD` (below `THRESHOLD`) it stops
+and slides in x/z to the next offset of a square spiral around that x/z,
+`SEARCH_STEP_MM` apart, up to ±`SEARCH_MAX_MM`. If the force has dropped
+after the slide (clear of what it hit) it pushes on, otherwise it tries the
+next offset; with no offset left the run stops with a FAULT. A contact
+`SEARCH_RESET_MM` further along y than the one that started the search (it
+got further into the hole) starts a new search around the x/z it got there
+with. A force stop
+during an insert backs off 1 mm along y and the search goes on once the force
+is low. `"speed"` sets the push speed. ROS parameters: `contact_threshold`,
+`search_step_mm`, `search_max_mm`, `search_reset_mm`. The force stop
 works as in [Force stop](#force-stop). With the force stop on, a gripper step
 waits until `arduino_bridge` is running. `--ros-args -p name:=value` still
-overrides any setting, e.g. `python3 main.py --ros-args -p threshold:=600`.
+overrides any setting, e.g. `python3 main.py --ros-args -p threshold:=6.0`.
 
 `main.py` uses the same code as `ros2 run ur_app_demo waypoints`; the step
 types above also work in the `WAYPOINTS` list of `waypoints.py`.
@@ -164,13 +188,13 @@ source install/setup.bash
 
 ## Force stop
 
-`waypoints` listens on `/arduino_force` (`std_msgs/Int32`, force magnitude in mN from [the Arduino sketch](arduino/force_sensor/force_sensor.ino)). ROS parameters:
+`waypoints` listens on `/arduino_force` (`std_msgs/Float32`, signed force in N, 2 decimals, from [the Arduino sketch](arduino/force_sensor/force_sensor.ino)). ROS parameters:
 
 | Parameter | Default | Meaning |
 |---|---|---|
 | `robot_ip` | `192.168.1.254` | Robot or URSim address |
 | `force_stop` | `true` | `false` runs without the sensor |
-| `threshold` | none | Stop at this value or above (required when `force_stop` is on) |
+| `threshold` | none | Stop when the force reaches this size, in either direction (required when `force_stop` is on) |
 | `hysteresis` | `50` | Value must drop below `threshold - hysteresis` to resume |
 | `resume_delay` | `1.0` | Seconds the value must stay low before resuming |
 | `stale_s` | `0.5` | Stop if no sensor message arrives for this long |

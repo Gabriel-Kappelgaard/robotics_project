@@ -1,0 +1,13 @@
+t,host_t,step,step_name,level,text
+41804.28,0.0299,1,open gripper,info,[1/43] gripper: open gripper
+41805.6,1.3085,2,above pick,info,[2/43] pose: above pick
+41809.026,4.6284,3,down to pick,info,[3/43] linear: down to pick
+41809.693999999996,5.2884,4,grab the rod,info,[4/43] gripper: grab the rod
+41810.042,5.6281,5,up from pick,info,[5/43] linear: up from pick
+41810.714,6.2885,6,above place,info,[6/43] pose: above place
+41814.11,9.6281,7,insert,info,[7/43] insert: insert
+41814.884,10.3884,7,insert,info,"zone until y=0.06999999999999999: 0.003 m/s, threshold 5.0 N, contact 2.0 N"
+41817.11,12.5827,7,insert,info,contact at y=0.0862 m (force=-2.34 N)
+41817.112,12.584,7,insert,warn,search offset 1/80 at y=0.0862 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-2.34 N)
+41817.78,13.2595,7,insert,warn,search offset 2/80 at y=0.0860 m: x=+0.2 z=+0.2 mm rot=-0.5 deg feed (force=-3.97 N)
+41818.776,14.4924,7,insert,error,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"

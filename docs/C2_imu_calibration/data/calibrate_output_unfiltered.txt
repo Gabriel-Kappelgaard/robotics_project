@@ -1,0 +1,30 @@
+no low-pass
+5 runs: 20261205-130720_xyz, 20261205-130803_xyz, 20261205-130828_xyz, 20261205-130852_xyz, 20261205-130915_xyz
+
+IMU lag tau = 40 ms;  samples 8167
+M (IMU = M · TCP accel):
+ [[ 0.364  0.77  -0.293]
+ [ 0.678  0.194 -0.118]
+ [-0.212 -0.254 -0.058]]
+sigma(M):
+ [[0.036 0.023 0.023]
+ [0.027 0.017 0.017]
+ [0.026 0.016 0.017]]
+det U = +1.000 (+1 = rotation; -1 = an axis is flipped)
+IMU +x = TCP +y, 30.48 deg off;  scale P_xx = 0.834
+IMU +y = TCP +x, 14.06 deg off;  scale P_yy = 0.645
+IMU +z = TCP -z, 32.09 deg off;  scale P_zz = 0.220
+IMU noise at rest σ (x, y, z) = [0.056 0.057 0.04 ] m/s^2
+angle off per run (deg), std over runs: [10.89  4.26  9.01]
+residual RMS per TCP axis before [0.38  0.309 0.343], after [0.41  0.705 1.267] m/s^2
+
+gauge lag 205 ms;  k = [-0.113  0.013  0.014] N/(m/s^2), |k| = 0.114 kg (C3: 0.336)
+gauge axis = IMU -y, 4.59 deg off
+raw ≈ -|k|·a_y  ->  correction should be corrected = raw + m·a_y   (sketch now: raw - m·a_y)
+  20261205-130720_xyz: motion part RMS raw 0.021 N, corrected (sketch) 0.091 N
+  20261205-130803_xyz: motion part RMS raw 0.021 N, corrected (sketch) 0.093 N
+  20261205-130828_xyz: motion part RMS raw 0.021 N, corrected (sketch) 0.092 N
+  20261205-130852_xyz: motion part RMS raw 0.021 N, corrected (sketch) 0.100 N
+  20261205-130915_xyz: motion part RMS raw 0.021 N, corrected (sketch) 0.090 N
+
+plots: /home/gabri/robotics_project/docs/C2_imu_calibration/plots

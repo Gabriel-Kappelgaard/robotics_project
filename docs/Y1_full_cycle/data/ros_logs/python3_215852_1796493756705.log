@@ -1,0 +1,12 @@
+[INFO] [1796493757.010463871] [waypoint_move]: connecting to 192.168.1.254
+[INFO] [1796493757.599147158] [waypoint_move]: force stop at 5.0 N, waiting for /arduino_force
+[INFO] [1796493757.618706073] [waypoint_move]: [1/43] gripper: open gripper
+[INFO] [1796493758.660478671] [waypoint_move]: [2/43] pose: above pick
+[INFO] [1796493763.358602528] [waypoint_move]: [3/43] linear: down to pick
+[INFO] [1796493764.218122843] [waypoint_move]: [4/43] gripper: grab the rod
+[INFO] [1796493765.258783818] [waypoint_move]: [5/43] linear: up from pick
+[INFO] [1796493766.098508250] [waypoint_move]: [6/43] pose: above place
+[INFO] [1796493770.759682525] [waypoint_move]: [7/43] insert: insert
+[INFO] [1796493771.620233138] [waypoint_move]: zone until y=0.07: 0.003 m/s, threshold 5.0 N, contact 2.0 N
+[INFO] [1796493772.980572615] [waypoint_move]: contact at y=0.0859 m (force=-2.19 N)
+[INFO] [1796493774.077581428] [waypoint_move]: log written to /home/gabri/robotics_project/docs/Y1_full_cycle/data/20261205-190236_log_check

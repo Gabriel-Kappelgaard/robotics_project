@@ -1,0 +1,10 @@
+t,host_t,step,step_name,level,text
+33692.367999999995,0.036,1,open gripper,info,[1/43] gripper: open gripper
+33693.432,1.0778,2,above pick,info,[2/43] pose: above pick
+33698.227999999996,5.776,3,down to pick,info,[3/43] linear: down to pick
+33699.106,6.6354,4,grab the rod,info,[4/43] gripper: grab the rod
+33700.168,7.6763,5,up from pick,info,[5/43] linear: up from pick
+33701.026,8.5162,6,above place,info,[6/43] pose: above place
+33705.786,13.177,7,insert,info,[7/43] insert: insert
+33706.664,14.0377,7,insert,info,"zone until y=0.07: 0.003 m/s, threshold 5.0 N, contact 2.0 N"
+33708.051999999996,15.398,7,insert,info,contact at y=0.0859 m (force=-2.19 N)

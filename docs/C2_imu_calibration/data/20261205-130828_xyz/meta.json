@@ -1,0 +1,32 @@
+{
+  "label": "xyz",
+  "note": "tool-frame moves xyz, 0.1 m, 0.25 m/s, 1.0 m/s^2",
+  "git": "97f039d-dirty",
+  "start": "2026-12-05T13:08:28",
+  "duration_s": 120.0,
+  "topics": [
+    "/arduino_accel",
+    "/arduino_force_raw",
+    "/arduino_force"
+  ],
+  "robot_ip": "192.168.1.254",
+  "ok": true,
+  "problems": [
+    "stopped early (Ctrl+C)"
+  ],
+  "recorded_s": 16.86,
+  "clock": {
+    "t": "robot timestamp (s)",
+    "host_per_robot_s": 1.00558
+  },
+  "pauses": [],
+  "max_pause_s": 0.0,
+  "robot_rate_hz": 500.0,
+  "robot_samples": 8408,
+  "robot_missed_packets": 342,
+  "topic_samples": {
+    "/arduino_accel": 1656,
+    "/arduino_force_raw": 178,
+    "/arduino_force": 178
+  }
+}

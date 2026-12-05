@@ -1,0 +1,28 @@
+{
+  "label": "first_force_check",
+  "note": "robot still, gripper empty",
+  "git": "c3e2c13-dirty",
+  "start": "2026-12-05T10:48:28",
+  "duration_s": 8.0,
+  "topics": [
+    "/arduino_force",
+    "/arduino_force_raw"
+  ],
+  "robot_ip": "192.168.1.254",
+  "ok": true,
+  "problems": [],
+  "recorded_s": 8.0,
+  "clock": {
+    "t": "robot timestamp (s)",
+    "host_per_robot_s": 0.97196
+  },
+  "pauses": [],
+  "max_pause_s": 0.0,
+  "robot_rate_hz": 500.0,
+  "robot_samples": 3828,
+  "robot_missed_packets": 604,
+  "topic_samples": {
+    "/arduino_force": 93,
+    "/arduino_force_raw": 93
+  }
+}

@@ -1,0 +1,39 @@
+run,end_state,cycle_s,empty_at,final_y_m,final_distance_mm,contacts,search_offsets,force_stops,insert_peaks_N,rtde_pauses,fault
+20261205-190236_log_check,stopped,15.7,,,,1,0,0,1.90,0,
+20261205-190541_log_check,stopped,0.4,,,,0,0,0,,0,
+20261205-195929_log_check,FAULT,10.8,,,,0,0,0,,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-200030_log_check,DONE,208.4,regrip 5: insert,0.0456,24.8,24,169,0,10.80 6.30 6.36 9.77 9.17 1.36,1,
+20261205-201310_log_check,FAULT,4.6,,,,0,0,0,,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-201337_log_check,DONE,106.7,regrip 5: insert,0.0457,21.8,6,32,0,6.15 6.58 5.50 7.96 6.89 0.97,0,
+20261205-202345_log_check,DONE,97.4,regrip 5: insert,0.0455,26.2,5,32,0,6.79 7.12 6.57 7.88 6.35 0.97,0,
+20261205-204104_log_check,FAULT,31.8,,,,4,56,0,16.95,0,FAULT: insert: no opening within +-0.5 mm; restart the node to continue
+20261205-204225_log_check,stopped,1.5,,,,0,0,0,,0,
+20261205-204710_log_check,FAULT,41.2,,,,0,80,1,18.82,1,FAULT: insert: no opening within +-1.0 mm; restart the node to continue
+20261205-204837_log_check,stopped,0.5,,,,0,0,0,,0,
+20261205-205126_log_check,FAULT,61.3,,,,6,50,0,15.32,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-205307_log_check,stopped,0.3,,,,0,0,0,,0,
+20261205-205409_log_check,FAULT,37.3,,,,3,29,0,18.99,2,FAULT: insert: no opening within +-0.5 mm; restart the node to continue
+20261205-205513_log_check,stopped,0.4,,,,0,0,0,,0,
+20261205-205643_log_check,DONE,149.1,regrip 6: insert,0.0456,42.9,22,154,0,15.37 20.15 9.94 7.98 8.46 2.27 0.82,1,
+20261205-210148_log_check,FAULT,3.0,,,,0,0,0,,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-210219_log_check,FAULT,71.6,,,,7,65,0,11.64,1,FAULT: insert: no opening within +-0.5 mm; restart the node to continue
+20261205-210452_log_check,stopped,0.4,,,,0,0,0,,0,
+20261205-210843_log_check,stopped,4.6,,,,0,0,0,,0,
+20261205-211508_log_check,stopped,5.8,,,,0,0,0,,0,
+20261205-211551_log_check,stopped,3.5,,,,0,0,0,,0,
+20261205-211633_log_check,stopped,71.1,,,,1,74,0,7.37,1,
+20261205-211748_log_check,FAULT,14.5,,,,1,2,0,4.21,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-212040_log_check,stopped,0.4,,,,0,0,0,,0,
+20261205-212116_log_check,FAULT,122.4,,,,15,106,0,12.26,0,FAULT: insert: no opening within +-0.5 mm; restart the node to continue
+20261205-212331_log_check,stopped,0.4,,,,0,0,0,,0,
+20261205-212952_log_check,FAULT,71.0,,0.0525,22.9,9,17,0,5.41 6.27 6.89 4.70,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-213407_log_check,DONE,78.2,regrip 5: insert,0.0454,29.5,8,15,0,6.18 7.13 5.51 4.99 5.29 1.36,0,
+20261205-214038_log_check,DONE,74.4,rod 1: regrip 5: insert,0.0452,27.0,12,21,0,3.46 3.40 7.01 4.44 4.62 1.06,0,
+20261205-214705_y3,stopped,193.6,rod 1: regrip 5: insert,0.0457,23.2,9,27,0,5.50 6.84 4.19 5.16 4.19 1.06 5.47,1,
+20261205-215320_y3,stopped,243.1,rod 1: regrip 3: insert,0.0458,27.0,29,72,0,3.59 4.67 3.06 3.32 11.43 8.57 6.57 4.64 2.95,1,
+20261205-215731_y3,stopped,0.4,,,,0,0,0,,0,
+20261205-215923_y3,FAULT,6.0,,,,0,0,0,,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-220053_y3,FAULT,127.5,,,,14,119,0,12.16,1,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
+20261205-220341_y3,DONE,352.7,rod 1: regrip 4: insert,0.0456,32.1,60,228,0,10.91 11.14 3.25 4.58 4.38 11.71 8.16 6.38 4.02 5.24 11.30 5.22 3.85 4.97,2,
+20261205-222108_y3,stopped,0.4,,,,0,0,0,,0,
+20261205-222337_y3,DONE,274.8,rod 1: regrip 5: insert,0.0451,24.8,49,122,0,11.79 10.21 6.17 4.06 5.13 1.01 8.35 7.25 5.68 3.72 4.84 0.71 9.53 9.72 6.56 3.93 3.10 0.86,0,

@@ -1,0 +1,99 @@
+t,host_t,step,step_name,level,text
+37952.939999999995,0.0281,1,open gripper,info,[1/43] gripper: open gripper
+37953.992,1.0678,2,above pick,info,[2/43] pose: above pick
+37955.536,2.6676,3,down to pick,info,[3/43] linear: down to pick
+37956.412,3.5672,4,grab the rod,info,[4/43] gripper: grab the rod
+37957.424,4.6076,5,up from pick,info,[5/43] linear: up from pick
+37958.29,5.489,6,above place,info,[6/43] pose: above place
+37963.045999999995,10.2875,7,insert,info,[7/43] insert: insert
+37963.842,11.0873,7,insert,info,"zone until y=0.06999999999999999: 0.003 m/s, threshold 5.0 N, contact 2.0 N"
+37966.418,13.662,7,insert,info,contact at y=0.0855 m (force=-2.05 N)
+37966.42,13.6631,7,insert,warn,search offset 1/80 at y=0.0855 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-2.05 N)
+37967.006,14.2478,7,insert,warn,search offset 2/80 at y=0.0853 m: x=+0.2 z=+0.2 mm rot=-0.5 deg feed (force=-2.42 N)
+37976.316,23.428,7,insert,info,"zone until y=0.053: 0.02 m/s, threshold 5.5 N, contact 4.0 N"
+37977.653999999995,24.7462,7,insert,info,contact at y=0.0554 m (force=-4.49 N)
+37977.655999999995,24.7471,7,insert,info,further into the hole: new search around x=+0.2 z=+0.2 mm
+37977.655999999995,24.7483,7,insert,warn,search offset 1/24 at y=0.0554 m: x=+0.5 z=+0.2 mm rot=+0.5 deg feed (force=-4.49 N)
+37978.585999999996,25.6678,7,insert,warn,search offset 2/24 at y=0.0552 m: x=+0.5 z=+0.5 mm rot=-0.5 deg feed (force=-5.04 N)
+37979.511999999995,26.5888,7,insert,warn,search offset 3/24 at y=0.0549 m: x=+0.2 z=+0.5 mm rot=+0.5 deg feed (force=-4.49 N)
+37980.443999999996,27.5074,7,insert,warn,search offset 4/24 at y=0.0546 m: x=+0.0 z=+0.5 mm rot=-0.5 deg no feed (force=-5.48 N)
+37981.373999999996,28.4277,7,insert,warn,search offset 5/24 at y=0.0547 m: x=+0.0 z=+0.2 mm rot=+0.5 deg feed (force=-5.16 N)
+37981.903999999995,28.9531,7,insert,warn,search offset 6/24 at y=0.0545 m: x=+0.0 z=+0.0 mm rot=-0.5 deg no feed (force=-5.68 N)
+37982.758,29.7976,7,insert,info,"inserted after 6 search offset(s), stopped by y: y=0.0529 m, distance=24.6 mm"
+37982.89,29.9274,8,release the rod,info,[8/43] gripper: release the rod
+37983.939999999995,30.9676,9,regrip 1: back,info,[9/43] linear: regrip 1: back
+37984.71,31.7275,10,regrip 1: grab,info,[10/43] gripper: regrip 1: grab
+37985.759999999995,32.7675,11,regrip 1: insert,info,[11/43] insert: regrip 1: insert
+37986.72,33.7166,11,regrip 1: insert,info,contact at y=0.0713 m (force=-3.31 N)
+37986.72,33.7178,11,regrip 1: insert,warn,search offset 1/24 at y=0.0713 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-3.31 N)
+37987.301999999996,34.2915,11,regrip 1: insert,warn,search offset 2/24 at y=0.0710 m: x=+0.2 z=+0.2 mm rot=-0.5 deg feed (force=-4.10 N)
+37988.234,35.2116,11,regrip 1: insert,warn,search offset 3/24 at y=0.0708 m: x=+0.0 z=+0.2 mm rot=+0.5 deg feed (force=-3.61 N)
+37989.168,36.1353,11,regrip 1: insert,warn,search offset 4/24 at y=0.0706 m: x=-0.2 z=+0.2 mm rot=-0.5 deg feed (force=-4.10 N)
+37990.096,37.0514,11,regrip 1: insert,warn,search offset 5/24 at y=0.0703 m: x=-0.2 z=+0.0 mm rot=+0.5 deg feed (force=-4.10 N)
+37991.045999999995,37.9911,11,regrip 1: insert,warn,search offset 6/24 at y=0.0701 m: x=-0.2 z=-0.2 mm rot=-0.5 deg feed (force=-4.75 N)
+37992.848,39.7711,11,regrip 1: insert,info,contact at y=0.0601 m (force=-4.00 N)
+37992.85,39.7721,11,regrip 1: insert,info,further into the hole: new search around x=-0.2 z=-0.2 mm
+37992.85,39.7734,11,regrip 1: insert,warn,search offset 1/24 at y=0.0601 m: x=+0.0 z=-0.2 mm rot=+0.5 deg feed (force=-4.00 N)
+37993.799999999996,40.7114,11,regrip 1: insert,warn,search offset 2/24 at y=0.0599 m: x=+0.0 z=+0.0 mm rot=-0.5 deg feed (force=-5.16 N)
+37994.734,41.6335,11,regrip 1: insert,warn,search offset 3/24 at y=0.0596 m: x=-0.2 z=+0.0 mm rot=+0.5 deg feed (force=-4.79 N)
+37995.583999999995,42.4741,11,regrip 1: insert,warn,search offset 4/24 at y=0.0594 m: x=-0.5 z=+0.0 mm rot=-0.5 deg no feed (force=-5.66 N)
+37996.511999999995,43.3914,11,regrip 1: insert,warn,search offset 5/24 at y=0.0594 m: x=-0.5 z=-0.2 mm rot=+0.5 deg feed (force=-5.36 N)
+37997.106,43.9781,11,regrip 1: insert,warn,search offset 6/24 at y=0.0592 m: x=-0.5 z=-0.5 mm rot=-0.5 deg no feed (force=-5.77 N)
+37998.445999999996,45.3021,11,regrip 1: insert,info,"inserted after 6 search offset(s), stopped by y: y=0.0527 m, distance=25.6 mm"
+37998.578,45.4321,12,regrip 1: release,info,[12/43] gripper: regrip 1: release
+37999.632,46.4709,13,regrip 2: back,info,[13/43] linear: regrip 2: back
+38000.604,47.4308,14,regrip 2: grab,info,[14/43] gripper: regrip 2: grab
+38001.655999999995,48.4708,15,regrip 2: insert,info,[15/43] insert: regrip 2: insert
+38002.47,49.2743,15,regrip 2: insert,info,contact at y=0.0866 m (force=-3.39 N)
+38002.472,49.2755,15,regrip 2: insert,warn,search offset 1/24 at y=0.0866 m: x=+0.2 z=+0.0 mm rot=+0.5 deg feed (force=-3.39 N)
+38002.945999999996,49.7448,15,regrip 2: insert,warn,search offset 2/24 at y=0.0864 m: x=+0.2 z=+0.2 mm rot=-0.5 deg no feed (force=-5.13 N)
+38003.898,50.6918,15,regrip 2: insert,warn,search offset 3/24 at y=0.0864 m: x=+0.0 z=+0.2 mm rot=+0.5 deg feed (force=-3.49 N)
+38004.835999999996,51.611,15,regrip 2: insert,warn,search offset 4/24 at y=0.0861 m: x=-0.2 z=+0.2 mm rot=-0.5 deg feed (force=-4.51 N)
+38005.768,52.5313,15,regrip 2: insert,warn,search offset 5/24 at y=0.0859 m: x=-0.2 z=+0.0 mm rot=+0.5 deg feed (force=-4.47 N)
+38006.621999999996,53.3744,15,regrip 2: insert,warn,search offset 6/24 at y=0.0856 m: x=-0.2 z=-0.2 mm rot=-0.5 deg no feed (force=-5.11 N)
+38011.907999999996,58.5938,15,regrip 2: insert,info,contact at y=0.0778 m (force=-3.00 N)
+38011.909999999996,58.5946,15,regrip 2: insert,info,further into the hole: new search around x=-0.2 z=-0.2 mm
+38011.909999999996,58.5958,15,regrip 2: insert,warn,search offset 1/24 at y=0.0778 m: x=+0.0 z=-0.2 mm rot=+0.5 deg feed (force=-3.00 N)
+38012.837999999996,59.5114,15,regrip 2: insert,warn,search offset 2/24 at y=0.0776 m: x=+0.0 z=+0.0 mm rot=-0.5 deg feed (force=-3.49 N)
+38013.79,60.4517,15,regrip 2: insert,warn,search offset 3/24 at y=0.0774 m: x=-0.2 z=+0.0 mm rot=+0.5 deg feed (force=-3.15 N)
+38014.722,61.3723,15,regrip 2: insert,warn,search offset 4/24 at y=0.0771 m: x=-0.5 z=+0.0 mm rot=-0.5 deg feed (force=-4.13 N)
+38015.653999999995,62.2912,15,regrip 2: insert,warn,search offset 5/24 at y=0.0769 m: x=-0.5 z=-0.2 mm rot=+0.5 deg feed (force=-3.86 N)
+38016.54,63.1656,15,regrip 2: insert,warn,search offset 6/24 at y=0.0767 m: x=-0.5 z=-0.5 mm rot=-0.5 deg no feed (force=-5.13 N)
+38021.2,67.7644,15,regrip 2: insert,info,"zone until y=0.053: 0.02 m/s, threshold 5.5 N, contact 4.0 N"
+38021.907999999996,68.4658,15,regrip 2: insert,info,peak 5.50 N over 25 mm: rod gripped
+38022.752,69.2963,15,regrip 2: insert,info,"inserted after 6 search offset(s), stopped by y: y=0.0528 m, distance=27.6 mm"
+38022.882,69.4246,16,regrip 2: release,info,[16/43] gripper: regrip 2: release
+38023.934,70.4645,17,regrip 3: back,info,[17/43] linear: regrip 3: back
+38025.454,71.9644,18,regrip 3: grab,info,[18/43] gripper: regrip 3: grab
+38026.506,73.0047,19,regrip 3: insert,info,[19/43] insert: regrip 3: insert
+38027.943999999996,74.4245,19,regrip 3: insert,info,peak 2.42 N over 25 mm: rod gripped
+38032.136,78.5389,19,regrip 3: insert,info,"inserted after 0 search offset(s), stopped by y: y=0.0526 m, distance=25.6 mm"
+38032.263999999996,78.6647,20,regrip 3: release,info,[20/43] gripper: regrip 3: release
+38033.596,79.9645,21,regrip 4: back,info,[21/43] linear: regrip 4: back
+38035.112,81.4446,22,regrip 4: grab,info,[22/43] gripper: regrip 4: grab
+38036.178,82.4853,23,regrip 4: insert,info,[23/43] insert: regrip 4: insert
+38037.632,83.9044,23,regrip 4: insert,info,peak 1.26 N over 25 mm: rod gripped
+38041.797999999995,87.9794,23,regrip 4: insert,info,"inserted after 0 search offset(s), stopped by y: y=0.0527 m, distance=28.4 mm"
+38041.928,88.1046,24,regrip 4: release,info,[24/43] gripper: regrip 4: release
+38043.236,89.3843,25,regrip 5: back,info,[25/43] linear: regrip 5: back
+38044.75,90.865,26,regrip 5: grab,info,[26/43] gripper: regrip 5: grab
+38045.812,91.9057,27,regrip 5: insert,info,[27/43] insert: regrip 5: insert
+38047.256,93.3249,27,regrip 5: insert,info,"peak 0.24 N < 0.5 N over 25 mm: gripper empty, final push to y=0.046"
+38051.826,97.8481,27,regrip 5: insert,info,"inserted after 0 search offset(s), stopped by y: y=0.0457 m, distance=21.8 mm"
+38051.952,97.9732,28,regrip 5: release,info,skip regrip 5: release (gripper was empty)
+38051.992,98.0135,29,regrip 6: back,info,skip regrip 6: back (gripper was empty)
+38052.032,98.0533,30,regrip 6: grab,info,skip regrip 6: grab (gripper was empty)
+38052.074,98.0939,31,regrip 6: insert,info,skip regrip 6: insert (gripper was empty)
+38052.114,98.1348,32,regrip 6: release,info,skip regrip 6: release (gripper was empty)
+38052.153999999995,98.1734,33,regrip 7: back,info,skip regrip 7: back (gripper was empty)
+38052.193999999996,98.2132,34,regrip 7: grab,info,skip regrip 7: grab (gripper was empty)
+38052.234,98.2533,35,regrip 7: insert,info,skip regrip 7: insert (gripper was empty)
+38052.274,98.2942,36,regrip 7: release,info,skip regrip 7: release (gripper was empty)
+38052.316,98.3347,37,regrip 8: back,info,skip regrip 8: back (gripper was empty)
+38052.356,98.3732,38,regrip 8: grab,info,skip regrip 8: grab (gripper was empty)
+38052.396,98.4134,39,regrip 8: insert,info,skip regrip 8: insert (gripper was empty)
+38052.436,98.4532,40,regrip 8: release,info,skip regrip 8: release (gripper was empty)
+38052.475999999995,98.4935,41,release,info,[41/43] gripper: release
+38053.528,99.5338,42,up from place,info,[42/43] linear: up from place
+38054.782,100.7733,43,home,info,[43/43] pose: home
+38059.64,105.5735,43,home,info,all steps completed

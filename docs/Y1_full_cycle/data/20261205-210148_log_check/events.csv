@@ -1,0 +1,5 @@
+t,host_t,step,step_name,level,text
+40843.772,0.0361,1,open gripper,info,[1/43] gripper: open gripper
+40844.774,1.0356,2,above pick,info,[2/43] pose: above pick
+40846.371999999996,2.6364,3,down to pick,info,[3/43] linear: down to pick
+40846.786,3.0769,3,down to pick,error,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"

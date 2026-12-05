@@ -1,0 +1,74 @@
+t,host_t,step,step_name,level,text
+39600.081999999995,0.0292,1,open gripper,info,[1/43] gripper: open gripper
+39601.14,1.0684,2,above pick,info,[2/43] pose: above pick
+39602.748,2.6488,3,down to pick,info,[3/43] linear: down to pick
+39603.424,3.3115,4,grab the rod,info,[4/43] gripper: grab the rod
+39603.765999999996,3.6484,5,up from pick,info,[5/43] linear: up from pick
+39604.437999999995,4.3083,6,above place,info,[6/43] pose: above place
+39607.822,7.6282,7,insert,info,[7/43] insert: insert
+39608.598,8.3887,7,insert,info,"zone until y=0.06999999999999999: 0.003 m/s, threshold 5.0 N, contact 2.0 N"
+39619.806,19.389,7,insert,info,"zone until y=0.053: 0.02 m/s, threshold 5.5 N, contact 4.0 N"
+39620.32,19.8919,7,insert,info,contact at y=0.0643 m (force=-4.28 N)
+39620.322,19.893,7,insert,warn,search offset 1/24 at y=0.0643 m: x=+0.2 z=+0.0 mm rot=+0.0 deg feed (force=-4.28 N)
+39620.562,20.1295,7,insert,warn,search offset 2/24 at y=0.0640 m: x=+0.2 z=+0.2 mm rot=-0.0 deg feed (force=-5.32 N)
+39620.596,20.163,7,insert,warn,search offset 3/24 at y=0.0640 m: x=+0.0 z=+0.2 mm rot=+0.0 deg no feed (force=-6.01 N)
+39620.786,20.3493,7,insert,warn,search offset 4/24 at y=0.0640 m: x=-0.2 z=+0.2 mm rot=-0.0 deg no feed (force=-6.27 N)
+39621.03,20.5888,7,insert,warn,search offset 5/24 at y=0.0639 m: x=-0.2 z=+0.0 mm rot=+0.0 deg feed (force=-5.03 N)
+39621.316,20.8687,7,insert,warn,search offset 6/24 at y=0.0637 m: x=-0.2 z=-0.2 mm rot=-0.0 deg feed (force=-5.00 N)
+39621.6,21.1486,7,insert,warn,search offset 7/24 at y=0.0634 m: x=+0.0 z=-0.2 mm rot=+0.0 deg feed (force=-5.14 N)
+39621.922,21.4649,7,insert,info,contact at y=0.0627 m (force=-4.10 N)
+39621.924,21.467,7,insert,info,further into the hole: new search around x=+0.0 z=-0.2 mm
+39621.926,21.4685,7,insert,warn,search offset 1/24 at y=0.0627 m: x=+0.2 z=-0.2 mm rot=+0.0 deg feed (force=-4.10 N)
+39622.191999999995,21.7293,7,insert,warn,search offset 2/24 at y=0.0625 m: x=+0.2 z=+0.0 mm rot=-0.0 deg feed (force=-5.44 N)
+39622.21,21.747,7,insert,warn,search offset 3/24 at y=0.0624 m: x=+0.0 z=+0.0 mm rot=+0.0 deg no feed (force=-6.28 N)
+39622.396,21.9295,7,insert,warn,search offset 4/24 at y=0.0624 m: x=-0.2 z=+0.0 mm rot=-0.0 deg no feed (force=-6.88 N)
+39622.64,22.1709,7,insert,warn,search offset 5/24 at y=0.0624 m: x=-0.2 z=-0.2 mm rot=+0.0 deg feed (force=-5.37 N)
+39622.924,22.4489,7,insert,warn,search offset 6/24 at y=0.0622 m: x=-0.2 z=-0.5 mm rot=-0.0 deg feed (force=-5.22 N)
+39623.187999999995,22.709,7,insert,warn,search offset 7/24 at y=0.0619 m: x=+0.0 z=-0.5 mm rot=+0.0 deg feed (force=-4.86 N)
+39623.432,22.949,7,insert,warn,search offset 8/24 at y=0.0617 m: x=+0.2 z=-0.5 mm rot=-0.0 deg feed (force=-4.62 N)
+39623.616,23.1291,7,insert,warn,search offset 9/24 at y=0.0615 m: x=+0.5 z=-0.5 mm rot=+0.0 deg no feed (force=-5.66 N)
+39623.799999999996,23.3095,7,insert,warn,search offset 10/24 at y=0.0615 m: x=+0.5 z=-0.2 mm rot=-0.0 deg no feed (force=-6.63 N)
+39623.992,23.5002,7,insert,warn,search offset 11/24 at y=0.0614 m: x=+0.5 z=+0.0 mm rot=+0.0 deg no feed (force=-6.61 N)
+39624.225999999995,23.7289,7,insert,warn,search offset 12/24 at y=0.0614 m: x=+0.5 z=+0.2 mm rot=-0.0 deg feed (force=-5.17 N)
+39624.754,24.247,7,insert,info,contact at y=0.0587 m (force=-4.76 N)
+39624.756,24.2479,7,insert,info,further into the hole: new search around x=+0.5 z=+0.2 mm
+39624.756,24.2493,7,insert,warn,search offset 1/24 at y=0.0587 m: x=+0.8 z=+0.2 mm rot=+0.0 deg feed (force=-4.76 N)
+39624.856,24.3474,7,insert,warn,search offset 2/24 at y=0.0584 m: x=+0.8 z=+0.5 mm rot=-0.0 deg no feed (force=-9.09 N)
+39625.038,24.5248,7,insert,warn,search offset 3/24 at y=0.0584 m: x=+0.5 z=+0.5 mm rot=+0.0 deg no feed (force=-10.52 N)
+39625.227999999996,24.7114,7,insert,warn,search offset 4/24 at y=0.0583 m: x=+0.2 z=+0.5 mm rot=-0.0 deg no feed (force=-8.34 N)
+39625.407999999996,24.8895,7,insert,warn,search offset 5/24 at y=0.0584 m: x=+0.2 z=+0.2 mm rot=+0.0 deg no feed (force=-7.45 N)
+39625.602,25.0805,7,insert,warn,search offset 6/24 at y=0.0584 m: x=+0.2 z=+0.0 mm rot=-0.0 deg no feed (force=-7.45 N)
+39625.795999999995,25.2706,7,insert,warn,search offset 7/24 at y=0.0583 m: x=+0.5 z=+0.0 mm rot=+0.0 deg no feed (force=-8.90 N)
+39625.977999999996,25.4507,7,insert,warn,search offset 8/24 at y=0.0583 m: x=+0.8 z=+0.0 mm rot=-0.0 deg no feed (force=-7.52 N)
+39626.164,25.6307,7,insert,warn,search offset 9/24 at y=0.0583 m: x=+1.0 z=+0.0 mm rot=+0.0 deg no feed (force=-7.27 N)
+39626.354,25.8194,7,insert,warn,search offset 10/24 at y=0.0583 m: x=+1.0 z=+0.2 mm rot=-0.0 deg no feed (force=-7.19 N)
+39626.549999999996,26.0113,7,insert,warn,search offset 11/24 at y=0.0583 m: x=+1.0 z=+0.5 mm rot=+0.0 deg no feed (force=-7.07 N)
+39626.736,26.1938,7,insert,warn,search offset 12/24 at y=0.0582 m: x=+1.0 z=+0.8 mm rot=-0.0 deg no feed (force=-5.71 N)
+39626.992,26.444,7,insert,warn,search offset 13/24 at y=0.0582 m: x=+0.8 z=+0.8 mm rot=+0.0 deg feed (force=-4.15 N)
+39627.496,26.9399,7,insert,info,contact at y=0.0556 m (force=-5.42 N)
+39627.496,26.9405,7,insert,info,further into the hole: new search around x=+0.8 z=+0.8 mm
+39627.498,26.9422,7,insert,warn,search offset 1/24 at y=0.0556 m: x=+1.0 z=+0.8 mm rot=+0.0 deg feed (force=-5.42 N)
+39627.59,27.0322,7,insert,warn,search offset 2/24 at y=0.0553 m: x=+1.0 z=+1.0 mm rot=-0.0 deg no feed (force=-10.12 N)
+39627.774,27.2141,7,insert,warn,search offset 3/24 at y=0.0553 m: x=+0.8 z=+1.0 mm rot=+0.0 deg no feed (force=-16.95 N)
+39627.958,27.3946,7,insert,warn,search offset 4/24 at y=0.0553 m: x=+0.5 z=+1.0 mm rot=-0.0 deg no feed (force=-15.40 N)
+39628.151999999995,27.5848,7,insert,warn,search offset 5/24 at y=0.0553 m: x=+0.5 z=+0.8 mm rot=+0.0 deg no feed (force=-14.63 N)
+39628.333999999995,27.7639,7,insert,warn,search offset 6/24 at y=0.0553 m: x=+0.5 z=+0.5 mm rot=-0.0 deg no feed (force=-14.45 N)
+39628.532,27.9582,7,insert,warn,search offset 7/24 at y=0.0553 m: x=+0.8 z=+0.5 mm rot=+0.0 deg no feed (force=-15.36 N)
+39628.712,28.1349,7,insert,warn,search offset 8/24 at y=0.0553 m: x=+1.0 z=+0.5 mm rot=-0.0 deg no feed (force=-14.16 N)
+39628.905999999995,28.3254,7,insert,warn,search offset 9/24 at y=0.0553 m: x=+1.2 z=+0.5 mm rot=+0.0 deg no feed (force=-14.22 N)
+39629.092,28.5075,7,insert,warn,search offset 10/24 at y=0.0553 m: x=+1.2 z=+0.8 mm rot=-0.0 deg no feed (force=-14.08 N)
+39629.282,28.6952,7,insert,warn,search offset 11/24 at y=0.0553 m: x=+1.2 z=+1.0 mm rot=+0.0 deg no feed (force=-13.84 N)
+39629.473999999995,28.884,7,insert,warn,search offset 12/24 at y=0.0553 m: x=+1.2 z=+1.2 mm rot=-0.0 deg no feed (force=-12.35 N)
+39629.657999999996,29.0638,7,insert,warn,search offset 13/24 at y=0.0553 m: x=+1.0 z=+1.2 mm rot=+0.0 deg no feed (force=-10.72 N)
+39629.854,29.2556,7,insert,warn,search offset 14/24 at y=0.0553 m: x=+0.8 z=+1.2 mm rot=-0.0 deg no feed (force=-9.24 N)
+39630.045999999995,29.4441,7,insert,warn,search offset 15/24 at y=0.0553 m: x=+0.5 z=+1.2 mm rot=+0.0 deg no feed (force=-8.87 N)
+39630.227999999996,29.6236,7,insert,warn,search offset 16/24 at y=0.0553 m: x=+0.2 z=+1.2 mm rot=-0.0 deg no feed (force=-8.62 N)
+39630.412,29.8046,7,insert,warn,search offset 17/24 at y=0.0554 m: x=+0.2 z=+1.0 mm rot=+0.0 deg no feed (force=-8.63 N)
+39630.604,29.9937,7,insert,warn,search offset 18/24 at y=0.0554 m: x=+0.2 z=+0.8 mm rot=-0.0 deg no feed (force=-8.69 N)
+39630.79,30.1751,7,insert,warn,search offset 19/24 at y=0.0554 m: x=+0.2 z=+0.5 mm rot=+0.0 deg no feed (force=-9.93 N)
+39630.981999999996,30.3651,7,insert,warn,search offset 20/24 at y=0.0554 m: x=+0.2 z=+0.2 mm rot=-0.0 deg no feed (force=-11.67 N)
+39631.166,30.5447,7,insert,warn,search offset 21/24 at y=0.0553 m: x=+0.5 z=+0.2 mm rot=+0.0 deg no feed (force=-12.89 N)
+39631.358,30.7344,7,insert,warn,search offset 22/24 at y=0.0553 m: x=+0.8 z=+0.2 mm rot=-0.0 deg no feed (force=-6.98 N)
+39631.551999999996,30.9249,7,insert,warn,search offset 23/24 at y=0.0553 m: x=+1.0 z=+0.2 mm rot=+0.0 deg no feed (force=-5.93 N)
+39631.74,31.1086,7,insert,warn,search offset 24/24 at y=0.0553 m: x=+1.2 z=+0.2 mm rot=-0.0 deg no feed (force=-5.93 N)
+39631.941999999995,31.3082,7,insert,error,FAULT: insert: no opening within +-0.5 mm; restart the node to continue
