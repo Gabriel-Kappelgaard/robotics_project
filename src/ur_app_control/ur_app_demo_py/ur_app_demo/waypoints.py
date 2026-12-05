@@ -7,14 +7,14 @@ its own list (the pick and place) through the same code with run(). Talks to the
 over RTDE: no ur_robot_driver and no MoveIt are needed (and ur_robot_driver
 must NOT be controlling the robot at the same time).
 
-Force stop: the node listens on /arduino_force (std_msgs/Int32 in mN, published by
+Force stop: the node listens on /arduino_force (std_msgs/Float32 in N, published by
 arduino_bridge). The value is signed; when its size, in either direction,
 reaches `threshold` the robot is stopped. Once it has stayed below `threshold - hysteresis` for `resume_delay` seconds, the
 robot continues to the SAME waypoint.
 
 Run:
     ros2 run ur_app_demo waypoints --ros-args \
-        -p robot_ip:=<ip> -p threshold:=<value>
+        -p robot_ip:=<ip> -p threshold:=<N, e.g. 5.0>
     ros2 run ur_app_demo waypoints --ros-args \
         -p robot_ip:=<ip> -p force_stop:=false      # no force sensor
 
@@ -60,7 +60,7 @@ During an insert, `threshold` doesn't back off or wait: it stops the push
 or slide and goes straight on to the next offset, at the same y (no feed).
 A slide without feed moves only sideways, so `threshold` doesn't stop it.
 An insert may add "zones": a list of {"until_y", "speed", "threshold",
-"contact"} (m, m/s, mN, mN), in push order. While the TCP hasn't passed a
+"contact"} (m, m/s, N, N), in push order. While the TCP hasn't passed a
 zone's until_y (base_link), that zone's push speed, stop threshold and
 contact threshold apply; past the last until_y the last zone does. Without
 zones: "speed" (or speed_l), `threshold` and `contact_threshold`.
@@ -78,7 +78,7 @@ from rclpy.node import Node
 from rtde_control import RTDEControlInterface
 from rtde_receive import RTDEReceiveInterface
 from scipy.spatial.transform import Rotation
-from std_msgs.msg import Empty, Int32
+from std_msgs.msg import Empty, Float32, Int32
 
 
 # ---------------------------------------------------------------------------
@@ -114,8 +114,8 @@ SPEED_T = 0.1
 DEFAULT_PARAMS = {
     "robot_ip": "192.168.1.254",
     "force_stop": True,
-    "threshold": -1,           # required when force_stop is on, no safe default
-    "hysteresis": 50,
+    "threshold": -1.0,         # N, required when force_stop is on, no safe default
+    "hysteresis": 0.05,        # N
     "stale_s": 0.5,            # force signal timeout
     "resume_delay": 1.0,
     "speed_j": SPEED_J, "acc_j": ACC_J,
@@ -123,7 +123,7 @@ DEFAULT_PARAMS = {
     "pause_s": PAUSE_SECONDS,
     "gripper_s": GRIPPER_SECONDS,
     "tare_s": TARE_SECONDS,
-    "contact_threshold": -1,   # mN, required when a step has "insert": True
+    "contact_threshold": -1.0, # N, required when a step has "insert": True
     "search_step_mm": 1.0,     # x/z distance between search offsets
     "search_max_mm": 2.0,      # search up to this far from the nominal x/z
     "search_reset_mm": 1.0,    # this much further in: new search from there
@@ -229,7 +229,7 @@ class WaypointMove(Node):
         self.resume_delay = p["resume_delay"]
         self.p = p
         if self.use_force and self.thr < 0:
-            raise ValueError("set -p threshold:=<value>, "
+            raise ValueError("set -p threshold:=<N, e.g. 5.0>, "
                              "or -p force_stop:=false to run without the sensor")
 
         self.waypoints = [parse_step(i, wp)
@@ -239,7 +239,7 @@ class WaypointMove(Node):
                 self.get_logger().warn(
                     "insert without the force sensor: plain push, no search")
             elif not 0 <= p["contact_threshold"] < self.thr:
-                raise ValueError("set contact_threshold (mN), below threshold")
+                raise ValueError("set contact_threshold (N), below threshold")
         self.offsets = search_offsets(p["search_step_mm"], p["search_max_mm"])
 
         self.get_logger().info(f"connecting to {ip}")
@@ -262,13 +262,13 @@ class WaypointMove(Node):
         self._last_rt = None
         self._t_rt = time.monotonic()
 
-        self.create_subscription(Int32, "arduino_force", self._on_force, 10)
+        self.create_subscription(Float32, "arduino_force", self._on_force, 10)
         self.gripper_pub = self.create_publisher(Int32, "gripper_cmd", 10)
         self.tare_pub = self.create_publisher(Empty, "force_tare", 10)
         self.create_timer(0.02, self._tick)
         if self.use_force:
             self.get_logger().info(
-                f"force stop at {self.thr}, waiting for /arduino_force")
+                f"force stop at {self.thr} N, waiting for /arduino_force")
         else:
             self.get_logger().warn("force stop DISABLED")
 
@@ -476,7 +476,7 @@ class WaypointMove(Node):
         self.get_logger().warn(
             f"search offset {self.search}/{len(self.offsets) - 1}: "
             f"x={dx * 1000:+.1f} z={dz * 1000:+.1f} mm rot={rot:+.1f} deg "
-            f"{'feed' if self.feed else 'no feed'} (force={self.force})")
+            f"{'feed' if self.feed else 'no feed'} (force={self.force:.2f} N)")
         if not self.rc.moveL(target, SHIFT_SPEED, SHIFT_ACC, True):
             self._fault("search move rejected")
             return
@@ -485,7 +485,7 @@ class WaypointMove(Node):
     def _force_stop(self, why):
         self._stop_motion()
         self.state = "WAIT"
-        self.get_logger().warn(f"stopped: {why} (force={self.force})")
+        self.get_logger().warn(f"stopped: {why} (force={self.force:.2f} N)")
 
     def _fault(self, why):
         try:
@@ -543,7 +543,7 @@ class WaypointMove(Node):
                 self.get_logger().info(
                     f'zone until y={self.zone["until_y"]}: '
                     f'{self.zone["speed"]} m/s, threshold '
-                    f'{self.zone["threshold"]} mN, contact {self.zone["contact"]} mN')
+                    f'{self.zone["threshold"]} N, contact {self.zone["contact"]} N')
             return
         if self.state == "SHIFT":
             if not self.rc.getAsyncOperationProgressEx().isAsyncOperationRunning():

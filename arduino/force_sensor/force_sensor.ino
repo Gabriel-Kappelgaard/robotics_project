@@ -1,8 +1,8 @@
 /*
   Uno R3: HX711 strain gauge + BNO055.
   Streams the force on the gauge, with the load's own weight and inertia
-  removed (corrected), and as measured (raw), in millinewtons (115200 baud):
-      corrected_mN,raw_mN
+  removed (corrected), and as measured (raw), in newtons, 2 decimals (115200 baud):
+      corrected_N,raw_N
   Signed: pushing along the gauge is positive, pulling (e.g. the weight of
   a hanging load) is negative; a sideways hit on the rod bends the gauge
   and can read either way. waypoints compares the size to its thresholds.
@@ -39,7 +39,9 @@
 const int GRIPPER_OPEN_DEG  = 50;
 const int GRIPPER_CLOSE_DEG = 115;
 
-const float F_CAL_FACTOR = -20934.0f; // raw counts per newton; negative so pushing reads positive
+// Raw counts per newton (bench calibration, push, 0-2 kg: 205.29 counts/g / g,
+// see docs/C1_force_units). Negative so pushing reads positive in this mounting.
+const float F_CAL_FACTOR = -20934.0f;
 const float GRIPPER_MASS = 0.5f;      // kg below the gauge at tare. TODO measure, assumed for now
 const float ROD_MASS     = 0.1f;      // kg
 
@@ -109,7 +111,7 @@ void loop() {
   float load = m * (getAxialAcceleration() - acc_tare);
   float raw = strain_gauge.get_units(1);
   float force = raw - load;
-  Serial.print(lround(force * 1000));
+  Serial.print(force, 2);
   Serial.print(',');
-  Serial.println(lround(raw * 1000));
+  Serial.println(raw, 2);
 }

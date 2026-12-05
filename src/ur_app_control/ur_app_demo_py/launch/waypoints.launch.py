@@ -1,6 +1,6 @@
 """Run the ur_rtde waypoints node, optionally with RViz showing the robot.
 
-    ros2 launch ur_app_demo waypoints.launch.py robot_ip:=<ip> threshold:=<value>
+    ros2 launch ur_app_demo waypoints.launch.py robot_ip:=<ip> threshold:=<N, e.g. 5.0>
     ros2 launch ur_app_demo waypoints.launch.py robot_ip:=<ip> force_stop:=false
 
 The force sensor comes from arduino_bridge.launch.py, started separately.
@@ -37,15 +37,15 @@ def generate_launch_description():
             "force_stop": ParameterValue(
                 LaunchConfiguration("force_stop"), value_type=bool),
             "threshold": ParameterValue(
-                LaunchConfiguration("threshold"), value_type=int),
+                LaunchConfiguration("threshold"), value_type=float),
         }],
     )
 
     return LaunchDescription([
         DeclareLaunchArgument("robot_ip", default_value="192.168.1.254"),
         DeclareLaunchArgument("force_stop", default_value="true"),
-        DeclareLaunchArgument("threshold", default_value="-1",
-                              description="required when force_stop is true"),
+        DeclareLaunchArgument("threshold", default_value="-1.0",
+                              description="N, required when force_stop is true"),
         DeclareLaunchArgument("rviz", default_value="true"),
         view,
         waypoints,

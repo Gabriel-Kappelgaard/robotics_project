@@ -58,7 +58,7 @@ graph LR
 
 | ID | Topic | Why | Done when | Status |
 |---|---|---|---|---|
-| P1 | **Logging + plot tool** | Every topic needs time-aligned robot + Arduino data. Build once, reuse (first use: C1) | One command records a short run; one script plots it | 🟨 built + mock-tested, check on robot ([notes](P1_logging_tool/README.md)) |
+| P1 | **Logging + plot tool** | Every topic needs time-aligned robot + Arduino data. Build once, reuse (first use: C1) | One command records a short run; one script plots it | ✅ done ([notes](P1_logging_tool/README.md)) |
 
 - RTDE link drops (10–17 / 2 min) **won't be fixed** → do **many short runs**; the tool should flag runs with a drop (gap in robot timestamp) so they can be discarded.
 - WSL clock runs ~6 % fast → use one clock (robot timestamp) for everything.
@@ -78,7 +78,7 @@ Every calibration (C1, C2, C3, C5) reports:
 
 | ID | Topic | Method | Pass criterion (proposal) | Plots | Status |
 |---|---|---|---|---|---|
-| C1 | **Force units** from earlier calibration | Put earlier factor into `F_CAL_FACTOR`; spot-check with a known weight | Known weight within ±2 % | known vs measured | ⬜ |
+| C1 | **Force units** from earlier calibration | Put earlier factor into `F_CAL_FACTOR`; spot-check with a known weight | Known weight within ±2 % | known vs measured | ✅ done, N on Float32 ([notes](C1_force_units/README.md)) |
 | C2 | **IMU calibration** (own method, fixed directions) | Robot holds IMU with each axis ±g (6 poses, several short runs). Compute per-axis bias + scale ourselves; show the math. Also IMU-y vs gauge-axis misalignment | Each axis ±g within ±0.05 m/s² after correction | measured vs expected g per axis, before/after | ⬜ |
 | C3 | **Gripper mass** | Turn robot so the gauge axis is vertical; calibrated gauge reads m·g. Gauge axis down and up → m = (F_down − F_up) / 2g (cancels offset). Empty, then with rod | Repeat runs agree within 5 % | force per orientation | ⬜ |
 | C4 | **Proper TCP** | UR3e. Measure TCP (pendant 4-point method or CAD), set on pendant; update `UR_TYPE` / code defaults (`ur5e` → `ur3e`) | Point TCP at a fixed tip, rotate ±30°: tip moves < 1 mm | photos | ⬜ |

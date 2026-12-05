@@ -72,7 +72,7 @@ ros2 launch ur_app_demo arduino_bridge.launch.py port:=/dev/ttyACM0
 
 **Terminal 2: waypoints + RViz**
 ```bash
-ros2 launch ur_app_demo waypoints.launch.py robot_ip:=127.0.0.1 threshold:=512
+ros2 launch ur_app_demo waypoints.launch.py robot_ip:=127.0.0.1 threshold:=5.0
 # without a force sensor:
 ros2 launch ur_app_demo waypoints.launch.py robot_ip:=127.0.0.1 force_stop:=false
 ```
@@ -131,7 +131,7 @@ is low. `"speed"` sets the push speed. ROS parameters: `contact_threshold`,
 `search_step_mm`, `search_max_mm`, `search_reset_mm`. The force stop
 works as in [Force stop](#force-stop). With the force stop on, a gripper step
 waits until `arduino_bridge` is running. `--ros-args -p name:=value` still
-overrides any setting, e.g. `python3 main.py --ros-args -p threshold:=600`.
+overrides any setting, e.g. `python3 main.py --ros-args -p threshold:=6.0`.
 
 `main.py` uses the same code as `ros2 run ur_app_demo waypoints`; the step
 types above also work in the `WAYPOINTS` list of `waypoints.py`.
@@ -189,7 +189,7 @@ source install/setup.bash
 
 ## Force stop
 
-`waypoints` listens on `/arduino_force` (`std_msgs/Int32`, signed force in mN, from [the Arduino sketch](arduino/force_sensor/force_sensor.ino)). ROS parameters:
+`waypoints` listens on `/arduino_force` (`std_msgs/Float32`, signed force in N, 2 decimals, from [the Arduino sketch](arduino/force_sensor/force_sensor.ino)). ROS parameters:
 
 | Parameter | Default | Meaning |
 |---|---|---|

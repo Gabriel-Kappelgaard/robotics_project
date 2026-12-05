@@ -57,8 +57,8 @@ from ur_app_demo.waypoints import run  # noqa: E402
 # ---------------------------------------------------------------------------
 ROBOT_IP = "192.168.1.254" # URSim: 127.0.0.1, real robot: its IP address "192.168.1.254"
 FORCE_STOP = True          # False: run without the force sensor (URSim)
-THRESHOLD = 5000            # mN, stop at this force or above
-CONTACT_THRESHOLD = 4000    # mN, insert: contact, search (must be below THRESHOLD)
+THRESHOLD = 5.0             # N, stop at this force or above
+CONTACT_THRESHOLD = 4.0     # N, insert: contact, search (must be below THRESHOLD)
 SEARCH_STEP_MM = 0.25       # insert: x/z step between search offsets
 SEARCH_MAX_MM = 1.0        # insert: search up to this far from the hole's x/z
 SEARCH_RESET_MM = 1.0      # insert: this much further in, start a new search
@@ -89,11 +89,11 @@ ABOVE_HOLE = [-0.369, 0.043, 0.241, -180.0, -0.0, -90.0]
 # Insert speed and force limits by depth, in push order (y goes from
 # ALIGN_HOLE's 0.163 down to INSERTED_IN_HOLE's 0.043). A zone applies until
 # the TCP passes its until_y; past the last one, the last zone applies.
-#   until_y: m (base_link y)   speed: m/s   threshold, contact: mN
+#   until_y: m (base_link y)   speed: m/s   threshold, contact: N
 # TODO tune: these all equal the current settings.
 INSERT_ZONES = [
-    {"until_y": 0.100, "speed": 0.02, "threshold": 5000, "contact": 4000},
-    {"until_y": 0.043, "speed": 0.02, "threshold": 5000, "contact": 4000},
+    {"until_y": 0.100, "speed": 0.02, "threshold": 5.0, "contact": 4.0},
+    {"until_y": 0.043, "speed": 0.02, "threshold": 5.0, "contact": 4.0},
 ]
 
 # ---------------------------------------------------------------------------

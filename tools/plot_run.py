@@ -23,7 +23,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 # Topics drawn on one shared axis: panel title -> topic csv names
-PANELS = {"force (mN)": ["arduino_force", "arduino_force_raw"]}
+PANELS = {"force (N)": ["arduino_force", "arduino_force_raw"]}
 BASE_LINK = np.array([-1, -1, 1])   # UR base -> base_link (180 deg about z)
 
 
