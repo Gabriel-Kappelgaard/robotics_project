@@ -10,7 +10,7 @@
 #include <Servo.h>
 
 #define GRIPPER_PIN 9      // same as force_sensor.ino
-const int START_DEG = 50;  // = GRIPPER_OPEN_DEG in force_sensor.ino
+const int START_DEG = 90;  // = GRIPPER_OPEN_DEG in force_sensor.ino
 
 Servo gripper;
 

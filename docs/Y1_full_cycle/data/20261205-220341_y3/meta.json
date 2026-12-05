@@ -1,0 +1,1637 @@
+{
+ "label": "y3",
+ "start": "20261205-220341",
+ "end": "20261205-220935",
+ "end_state": "DONE",
+ "commit": "2c3c081-dirty",
+ "params": {
+  "robot_ip": "192.168.1.254",
+  "force_stop": true,
+  "threshold": 5.0,
+  "hysteresis": 0.05,
+  "stale_s": 0.5,
+  "resume_delay": 0.3,
+  "speed_j": 2.0,
+  "acc_j": 2.0,
+  "speed_l": 1.0,
+  "acc_l": 1.2,
+  "pause_s": 0.05,
+  "gripper_s": 0.3,
+  "contact_threshold": 4.0,
+  "search_step_mm": 0.25,
+  "search_max_mm": 1.0,
+  "search_reset_mm": 0.3,
+  "search_feed_mm": 0.25,
+  "search_rot_deg": 0.5,
+  "stop_distance": -1,
+  "log_dir": "/home/gabri/robotics_project/docs/Y1_full_cycle/data",
+  "log_label": "y3"
+ },
+ "steps": [
+  {
+   "name": "rod 1: open gripper",
+   "gripper": "open"
+  },
+  {
+   "name": "rod 1: above pick",
+   "pose": [
+    -0.342,
+    0.247,
+    0.16,
+    -180,
+    0,
+    0.0
+   ]
+  },
+  {
+   "name": "rod 1: down to pick",
+   "pose": [
+    -0.342,
+    0.247,
+    0.132,
+    -180,
+    0,
+    0.0
+   ],
+   "linear": true
+  },
+  {
+   "name": "rod 1: grab the rod",
+   "gripper": "close"
+  },
+  {
+   "name": "rod 1: up from pick",
+   "pose": [
+    -0.342,
+    0.247,
+    0.16,
+    -180,
+    0,
+    0.0
+   ],
+   "linear": true
+  },
+  {
+   "name": "rod 1: above place",
+   "pose": [
+    -0.369,
+    0.1,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ]
+  },
+  {
+   "name": "rod 1: insert",
+   "pose": [
+    -0.369,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.091,
+     "speed": 0.02,
+     "threshold": 5.0,
+     "contact": 4.0
+    },
+    {
+     "until_y": 0.06999999999999999,
+     "speed": 0.003,
+     "threshold": 5.0,
+     "contact": 2.0
+    },
+    {
+     "until_y": 0.053,
+     "speed": 0.01,
+     "threshold": 5.5,
+     "contact": 4.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ]
+  },
+  {
+   "name": "rod 1: release the rod",
+   "gripper": "open"
+  },
+  {
+   "name": "rod 1: regrip 1: back",
+   "linear": true,
+   "pose": [
+    -0.369,
+    0.073,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 1: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 1: insert",
+   "pose": [
+    -0.369,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.01,
+     "threshold": 5.5,
+     "contact": 4.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 1: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 2: back",
+   "linear": true,
+   "pose": [
+    -0.369,
+    0.088,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 2: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 2: insert",
+   "pose": [
+    -0.369,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.01,
+     "threshold": 5.5,
+     "contact": 4.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 2: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 3: back",
+   "linear": true,
+   "pose": [
+    -0.369,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 3: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 3: insert",
+   "pose": [
+    -0.369,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 3: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 4: back",
+   "linear": true,
+   "pose": [
+    -0.369,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 4: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 4: insert",
+   "pose": [
+    -0.369,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 4: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 5: back",
+   "linear": true,
+   "pose": [
+    -0.369,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 5: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 5: insert",
+   "pose": [
+    -0.369,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 5: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 6: back",
+   "linear": true,
+   "pose": [
+    -0.369,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 6: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 6: insert",
+   "pose": [
+    -0.369,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 6: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 7: back",
+   "linear": true,
+   "pose": [
+    -0.369,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 7: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 7: insert",
+   "pose": [
+    -0.369,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 7: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 8: back",
+   "linear": true,
+   "pose": [
+    -0.369,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 8: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 8: insert",
+   "pose": [
+    -0.369,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: regrip 8: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 1: release",
+   "gripper": "open"
+  },
+  {
+   "name": "rod 1: up from place",
+   "pose": [
+    -0.369,
+    0.053,
+    0.22,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "linear": true
+  },
+  {
+   "name": "rod 1: home",
+   "pose": [
+    -0.342,
+    0.247,
+    0.2,
+    -180,
+    0,
+    0.0
+   ]
+  },
+  {
+   "name": "rod 2: open gripper",
+   "gripper": "open"
+  },
+  {
+   "name": "rod 2: above pick",
+   "pose": [
+    -0.342,
+    0.272,
+    0.16,
+    -180,
+    0,
+    0.0
+   ]
+  },
+  {
+   "name": "rod 2: down to pick",
+   "pose": [
+    -0.342,
+    0.272,
+    0.132,
+    -180,
+    0,
+    0.0
+   ],
+   "linear": true
+  },
+  {
+   "name": "rod 2: grab the rod",
+   "gripper": "close"
+  },
+  {
+   "name": "rod 2: up from pick",
+   "pose": [
+    -0.342,
+    0.272,
+    0.16,
+    -180,
+    0,
+    0.0
+   ],
+   "linear": true
+  },
+  {
+   "name": "rod 2: above place",
+   "pose": [
+    -0.387,
+    0.1,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ]
+  },
+  {
+   "name": "rod 2: insert",
+   "pose": [
+    -0.387,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.091,
+     "speed": 0.02,
+     "threshold": 5.0,
+     "contact": 4.0
+    },
+    {
+     "until_y": 0.06999999999999999,
+     "speed": 0.003,
+     "threshold": 5.0,
+     "contact": 2.0
+    },
+    {
+     "until_y": 0.053,
+     "speed": 0.01,
+     "threshold": 5.5,
+     "contact": 4.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ]
+  },
+  {
+   "name": "rod 2: release the rod",
+   "gripper": "open"
+  },
+  {
+   "name": "rod 2: regrip 1: back",
+   "linear": true,
+   "pose": [
+    -0.387,
+    0.073,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 1: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 1: insert",
+   "pose": [
+    -0.387,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.01,
+     "threshold": 5.5,
+     "contact": 4.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 1: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 2: back",
+   "linear": true,
+   "pose": [
+    -0.387,
+    0.088,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 2: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 2: insert",
+   "pose": [
+    -0.387,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.01,
+     "threshold": 5.5,
+     "contact": 4.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 2: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 3: back",
+   "linear": true,
+   "pose": [
+    -0.387,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 3: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 3: insert",
+   "pose": [
+    -0.387,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 3: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 4: back",
+   "linear": true,
+   "pose": [
+    -0.387,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 4: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 4: insert",
+   "pose": [
+    -0.387,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 4: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 5: back",
+   "linear": true,
+   "pose": [
+    -0.387,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 5: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 5: insert",
+   "pose": [
+    -0.387,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 5: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 6: back",
+   "linear": true,
+   "pose": [
+    -0.387,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 6: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 6: insert",
+   "pose": [
+    -0.387,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 6: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 7: back",
+   "linear": true,
+   "pose": [
+    -0.387,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 7: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 7: insert",
+   "pose": [
+    -0.387,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 7: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 8: back",
+   "linear": true,
+   "pose": [
+    -0.387,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 8: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 8: insert",
+   "pose": [
+    -0.387,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: regrip 8: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 2: release",
+   "gripper": "open"
+  },
+  {
+   "name": "rod 2: up from place",
+   "pose": [
+    -0.387,
+    0.053,
+    0.22,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "linear": true
+  },
+  {
+   "name": "rod 2: home",
+   "pose": [
+    -0.342,
+    0.247,
+    0.2,
+    -180,
+    0,
+    0.0
+   ]
+  },
+  {
+   "name": "rod 3: open gripper",
+   "gripper": "open"
+  },
+  {
+   "name": "rod 3: above pick",
+   "pose": [
+    -0.342,
+    0.297,
+    0.16,
+    -180,
+    0,
+    0.0
+   ]
+  },
+  {
+   "name": "rod 3: down to pick",
+   "pose": [
+    -0.342,
+    0.297,
+    0.132,
+    -180,
+    0,
+    0.0
+   ],
+   "linear": true
+  },
+  {
+   "name": "rod 3: grab the rod",
+   "gripper": "close"
+  },
+  {
+   "name": "rod 3: up from pick",
+   "pose": [
+    -0.342,
+    0.297,
+    0.16,
+    -180,
+    0,
+    0.0
+   ],
+   "linear": true
+  },
+  {
+   "name": "rod 3: above place",
+   "pose": [
+    -0.40499999999999997,
+    0.1,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ]
+  },
+  {
+   "name": "rod 3: insert",
+   "pose": [
+    -0.40499999999999997,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.091,
+     "speed": 0.02,
+     "threshold": 5.0,
+     "contact": 4.0
+    },
+    {
+     "until_y": 0.06999999999999999,
+     "speed": 0.003,
+     "threshold": 5.0,
+     "contact": 2.0
+    },
+    {
+     "until_y": 0.053,
+     "speed": 0.01,
+     "threshold": 5.5,
+     "contact": 4.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ]
+  },
+  {
+   "name": "rod 3: release the rod",
+   "gripper": "open"
+  },
+  {
+   "name": "rod 3: regrip 1: back",
+   "linear": true,
+   "pose": [
+    -0.40499999999999997,
+    0.073,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 1: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 1: insert",
+   "pose": [
+    -0.40499999999999997,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.01,
+     "threshold": 5.5,
+     "contact": 4.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 1: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 2: back",
+   "linear": true,
+   "pose": [
+    -0.40499999999999997,
+    0.088,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 2: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 2: insert",
+   "pose": [
+    -0.40499999999999997,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.01,
+     "threshold": 5.5,
+     "contact": 4.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 2: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 3: back",
+   "linear": true,
+   "pose": [
+    -0.40499999999999997,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 3: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 3: insert",
+   "pose": [
+    -0.40499999999999997,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 3: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 4: back",
+   "linear": true,
+   "pose": [
+    -0.40499999999999997,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 4: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 4: insert",
+   "pose": [
+    -0.40499999999999997,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 4: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 5: back",
+   "linear": true,
+   "pose": [
+    -0.40499999999999997,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 5: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 5: insert",
+   "pose": [
+    -0.40499999999999997,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 5: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 6: back",
+   "linear": true,
+   "pose": [
+    -0.40499999999999997,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 6: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 6: insert",
+   "pose": [
+    -0.40499999999999997,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 6: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 7: back",
+   "linear": true,
+   "pose": [
+    -0.40499999999999997,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 7: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 7: insert",
+   "pose": [
+    -0.40499999999999997,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 7: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 8: back",
+   "linear": true,
+   "pose": [
+    -0.40499999999999997,
+    0.153,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 8: grab",
+   "gripper": "close",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 8: insert",
+   "pose": [
+    -0.40499999999999997,
+    0.053,
+    0.1767,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "insert": true,
+   "zones": [
+    {
+     "until_y": 0.053,
+     "speed": 0.045,
+     "threshold": 10.0,
+     "contact": 8.0,
+     "search_step_mm": 0.25,
+     "search_max_mm": 0.5
+    }
+   ],
+   "empty_check": {
+    "after_mm": 25,
+    "below": 0.5,
+    "goal_y": 0.046,
+    "stop_distance": -1
+   },
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: regrip 8: release",
+   "gripper": "open",
+   "unless_empty": true
+  },
+  {
+   "name": "rod 3: release",
+   "gripper": "open"
+  },
+  {
+   "name": "rod 3: up from place",
+   "pose": [
+    -0.40499999999999997,
+    0.053,
+    0.22,
+    -180.0,
+    -0.0,
+    -90.0
+   ],
+   "linear": true
+  },
+  {
+   "name": "rod 3: home",
+   "pose": [
+    -0.342,
+    0.247,
+    0.2,
+    -180,
+    0,
+    0.0
+   ]
+  }
+ ]
+}

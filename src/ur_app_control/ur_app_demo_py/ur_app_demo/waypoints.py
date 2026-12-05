@@ -76,7 +76,8 @@ Regrip end (docs/S4_regrip): an insert may add "empty_check": {"after_mm",
 If the peak force over the push's first after_mm stays below `below`, the
 gripper closed on nothing (behind the rod end): this push becomes the final
 push, from behind, to goal_y / stop_distance, and every later step with
-"unless_empty": True is skipped.
+"unless_empty": True is skipped, until a gripper "close" step runs (next
+rod, docs/Y3_multiple_rods).
 
 Log (docs/Y1_full_cycle): with `log_dir` set, every control tick (20 ms) adds
 a row of what the node already knows (robot time, TCP position/speed in
@@ -383,6 +384,8 @@ class WaypointMove(Node):
         self._log("info",
             f'[{self.idx + 1}/{len(self.waypoints)}] {wp["move"]}: {wp["name"]}')
         if wp["move"] == "gripper":
+            if wp["value"] == GRIPPER_CMD["close"]:
+                self.empty = False      # new grip (next rod, Y3): regrips run again
             self.gripper_pub.publish(Int32(data=wp["value"]))
             self._pause(self.p["gripper_s"])
             return

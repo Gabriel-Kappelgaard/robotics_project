@@ -39,7 +39,7 @@
 #define ECHO_PIN   5
 
 // Hobby servo; angles found with gripper_test.ino.
-const int GRIPPER_OPEN_DEG  = 50;
+const int GRIPPER_OPEN_DEG  = 90;   // Y3: 50 -> 90, clears the neighbouring rods (user)
 const int GRIPPER_CLOSE_DEG = 115;
 const unsigned long ACC_PERIOD_MS = 10;  // accelerometer line every 10 ms (100 Hz)
 const unsigned long DIST_PERIOD_MS = 50; // distance line every 50 ms (20 Hz)

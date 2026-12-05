@@ -1,0 +1,3 @@
+t,host_t,step,step_name,level,text
+44188.71,0.036,1,rod 1: open gripper,info,[1/129] gripper: rod 1: open gripper
+44189.051999999996,0.3758,2,rod 1: above pick,info,[2/129] pose: rod 1: above pick

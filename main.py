@@ -101,10 +101,10 @@ HOME = [-0.342, 0.247, 0.200, -180, 0, 0.0]            # joint angles, degrees
 ABOVE_PICK = [-0.342, 0.247, 0.160, -180, 0, 0.0]
 PICK = [-0.342, 0.247, 0.132, -180, 0, 0.0]
 
-ALIGN_HOLE = [-0.3696, 0.100, 0.1767, -180.0, -0.0, -90.0]
-INSERTED_IN_HOLE = [-0.3696, INSERT_STOP_Y, 0.1767, -180.0, -0.0, -90.0]
+ALIGN_HOLE = [-0.369, 0.100, 0.1767, -180.0, -0.0, -90.0]
+INSERTED_IN_HOLE = [-0.369, INSERT_STOP_Y, 0.1767, -180.0, -0.0, -90.0]
 
-ABOVE_HOLE = [-0.369, INSERT_STOP_Y, 0.241, -180.0, -0.0, -90.0]
+ABOVE_HOLE = [-0.369, INSERT_STOP_Y, 0.220, -180.0, -0.0, -90.0]   # z 0.241 -> 0.220 (Y3: rod 3 hole out of reach higher, user)
 
 # Regrip (docs/S4_regrip): at the stop, open, slide back along the rod by
 # the next REGRIP_BACKS value (open fingers around the rod), close and push
@@ -164,34 +164,68 @@ REGRIP_ZONES = [
 # ---------------------------------------------------------------------------
 # STEPS
 # ---------------------------------------------------------------------------
-STEPS = [
-    {"name": "open gripper",   "gripper": "open"},
-    {"name": "above pick",     "pose": ABOVE_PICK},
-    {"name": "down to pick",   "pose": PICK, "linear": True},
-    {"name": "grab the rod",   "gripper": "close"},
-    {"name": "up from pick",   "pose": ABOVE_PICK, "linear": True},
+# --- Y3: multiple rods (docs/Y3_multiple_rods) ------------------------------
+# Rod i is picked at PICK + i * ROD_PITCH_Y (rods side by side in y, going
+# away from the fin stack) and inserted into the hole at ALIGN_HOLE +
+# i * HOLE_PITCH_X (holes in a row along x, going away from the robot base).
+# Each rod runs the single-rod sequence above (pick, insert, regrips, final
+# push) and ends at HOME. RODS: which rods to do, e.g. [1] = only the 2nd.
+RODS = [0, 1, 2]
+ROD_PITCH_Y = 0.025         # m, next rod +y (away from the fin stack)
+HOLE_PITCH_X = -0.0185      # m, next hole -x in base_link (away from the robot base); 20 -> 17.5 (measured) -> 18 -> 18.5 (hole 3 aimed too close to the base, user)
+# Rod end by count, not force (Y3): gripped pushes late in the rod read
+# 0.07-0.40 N, same as empty (0.07-0.21 N) -> EMPTY_BELOW fired 1-2 regrips
+# early. Same rod length every time: the real empty was regrip 5 in 3/3 runs.
+# Regrip FINAL_REGRIP is always the final push; earlier ones always push.
+FINAL_REGRIP = 5
 
-    {"name": "above place",    "pose": ALIGN_HOLE},
-    {"name": "insert",         "pose": INSERTED_IN_HOLE, "insert": True,
-     "zones": INSERT_ZONES},
-    {"name": "release the rod", "gripper": "open"},
 
-    *[{**step, "unless_empty": True}
-      for i, back in enumerate(REGRIP_BACKS, 1) for step in (
-        {"name": f"regrip {i}: back", "linear": True,
-         "pose": [INSERTED_IN_HOLE[0], INSERT_STOP_Y + back, *INSERTED_IN_HOLE[2:]]},
-        {"name": f"regrip {i}: grab",   "gripper": "close"},
-        {"name": f"regrip {i}: insert", "pose": INSERTED_IN_HOLE, "insert": True,
-         "zones": REGRIP_ZONES if back >= REGRIP_LONG else SHORT_REGRIP_ZONES,
-         "empty_check": {"after_mm": EMPTY_AFTER_MM, "below": EMPTY_BELOW,
-                         "goal_y": FINAL_STOP_Y, "stop_distance": FINAL_STOP_DISTANCE}},
-        {"name": f"regrip {i}: release", "gripper": "open"},
-    )],
-    {"name": "release",        "gripper": "open"},
+def shifted(pose, dx=0.0, dy=0.0):
+    return [pose[0] + dx, pose[1] + dy, *pose[2:]]
 
-    {"name": "up from place",  "pose": ABOVE_HOLE, "linear": True},
-    {"name": "home",           "pose": HOME},
-]
+
+def rod_steps(i):
+    """The single-rod sequence for rod i (0-based), step names "rod <i+1>: ..."."""
+    above_pick = shifted(ABOVE_PICK, dy=i * ROD_PITCH_Y)
+    pick = shifted(PICK, dy=i * ROD_PITCH_Y)
+    align = shifted(ALIGN_HOLE, dx=i * HOLE_PITCH_X)
+    inserted = shifted(INSERTED_IN_HOLE, dx=i * HOLE_PITCH_X)
+    above_hole = shifted(ABOVE_HOLE, dx=i * HOLE_PITCH_X)
+    steps = [
+        {"name": "open gripper",   "gripper": "open"},
+        {"name": "above pick",     "pose": above_pick},
+        {"name": "down to pick",   "pose": pick, "linear": True},
+        {"name": "grab the rod",   "gripper": "close"},
+        {"name": "up from pick",   "pose": above_pick, "linear": True},
+
+        {"name": "above place",    "pose": align},
+        {"name": "insert",         "pose": inserted, "insert": True,
+         "zones": INSERT_ZONES},
+        {"name": "release the rod", "gripper": "open"},
+
+        *[{**step, "unless_empty": True}
+          for k, back in enumerate(REGRIP_BACKS[:FINAL_REGRIP], 1) for step in (
+            {"name": f"regrip {k}: back", "linear": True,
+             "pose": shifted(inserted, dy=back)},
+            {"name": f"regrip {k}: grab",   "gripper": "close"},
+            {"name": f"regrip {k}: insert", "pose": inserted, "insert": True,
+             "zones": REGRIP_ZONES if back >= REGRIP_LONG else SHORT_REGRIP_ZONES,
+             # fixed count: "below" 0 = never empty, 1000 N = always empty
+             "empty_check": {"after_mm": EMPTY_AFTER_MM,
+                             "below": 1000.0 if k == FINAL_REGRIP else 0.0,
+                             "goal_y": FINAL_STOP_Y, "stop_distance": FINAL_STOP_DISTANCE}},
+            {"name": f"regrip {k}: release", "gripper": "open"},
+        )],
+        {"name": "release",        "gripper": "open"},
+
+        {"name": "up from place",  "pose": above_hole, "linear": True},
+        {"name": "home",           "pose": HOME},
+    ]
+    return [{**s, "name": f"rod {i + 1}: {s['name']}"} for s in steps]
+
+
+STEPS = [step for i in RODS for step in rod_steps(i)]
+# --- end Y3 -------------------------------------------------------------------
 # ---------------------------------------------------------------------------
 
 
