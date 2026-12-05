@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """C2: move the tool 10 cm along its own x, y, z (and back) while recording.
 
-    python3 docs/C2_imu_calibration/run.py [AXES] [--dist 0.10 --speed 0.25 --acc 1.0]
+    python3 docs/C2_imu_calibration/run.py [AXES] [--dist 0.10 --speed 0.25 --acc 1.0] [--out DIR]
 
 AXES: any of x y z (default xyz), tool frame, out along DIRECTION, then back.
 The orientation never changes (pure translation), so every point of the tool,
@@ -35,6 +35,7 @@ def main():
     p.add_argument("--speed", type=float, default=0.25, help="m/s (default 0.25)")
     p.add_argument("--acc", type=float, default=1.0, help="m/s^2 (default 1.0)")
     p.add_argument("--ip", default="192.168.1.254")
+    p.add_argument("--out", default=str(D / "data"), help="run folders go here (S1 uses its own)")
     args = p.parse_args()
     if not set(args.axes) <= set("xyz"):
         sys.exit("AXES: letters from xyz")
@@ -51,7 +52,7 @@ def main():
 
     rec = subprocess.Popen(
         [sys.executable, "-u", str(ROOT / "tools/record_run.py"), args.axes, "-d", "120",
-         "--out", str(D / "data"), "--topics", *TOPICS,
+         "--out", args.out, "--topics", *TOPICS,
          "--note", f"tool-frame moves {args.axes}, {args.dist} m, {args.speed} m/s, {args.acc} m/s^2"],
         stdout=subprocess.PIPE, text=True)
     for line in rec.stdout:                     # wait until it records

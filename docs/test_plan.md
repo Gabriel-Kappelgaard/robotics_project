@@ -97,7 +97,7 @@ Every calibration (C1, C2, C3, C5) reports:
 
 | ID | Topic | Method | Pass criterion | Plots | Status |
 |---|---|---|---|---|---|
-| S1 | **Sensor fusion demo** (standalone experiment, not in pick/insert) | Free moves along TCP y and along TCP x, no contact | Raw ≠ corrected when moving along TCP y; raw ≈ corrected along TCP x | raw / corrected / accel vs time, y-move vs x-move | ⬜ |
+| S1 | **Sensor fusion demo** (standalone experiment, not in pick/insert) | Free moves along TCP x, y, z, no contact | Raw ≠ corrected along TCP x (gauge axis, corr ≤ 0.5·raw rms); raw ≈ corrected along y, z (peak < 25 % of x raw peak) | raw / corrected / accel vs time, x / y / z move | ✅ pass 3/3 at 100 %; correction in the bridge (`raw + m·a_y`, a_y Butterworth 2 Hz + 40 ms), `/arduino_force_inertia`; gauge axis = **tool x** (C2) → x/y roles swapped; z move added; 100 %: x ✅ (corr/raw 0.11–0.17), y ✅ (< 30 mN), z 43–71 mN (< 25 % of x raw peak, user rule); video + safety re-check open ([notes](S1_fusion_demo/README.md)) |
 | S2 | **Distance sensor + Kalman** | Sensor measures rod protrusion on the insertion side (target **25 mm**). Kalman filter fuses sensor + robot y → insertion length | Final protrusion 25 mm ± tolerance (TBD); Kalman estimate less noisy than sensor alone | sensor / robot y / Kalman estimate vs time | ⬜ |
 | S3 | **Insert zones** (threshold + speed vs y) | Tune `INSERT_ZONES` on the robot, from equal values to per-zone | Inserts without FAULT, N/N tries | force + speed vs y with zone bounds | ⬜ |
 | S4 | **Regrip** (find rod end by Δforce) | Move gripper along rod / toward end, detect force step, set rod end position; regrip at fixed offset | End found within ±1 mm, N/N tries | force vs position with detected step | ⬜ |
