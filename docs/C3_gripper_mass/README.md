@@ -9,52 +9,50 @@
 
 | Idea | Pros | Cons | Chosen? |
 |---|---|---|---|
-| **Gauge axis down / up, m = \|F_down − F_up\| / 2g** | Offset cancels (works before C6); a small tilt only costs cos δ | Two wrist turns per repeat | ✅ |
-| m = (F_down − F_up) / (a_down − a_up) with IMU a_y | Same runs; tests the firmware **sign** | IMU scale not calibrated (C2); more script | ❌ (kept simple) → sign is checked by the C6 pass check down/up |
-| One pose: m = (F_vertical − offset) / g | Half the runs | Needs C6 offset first; offset error goes straight into m | ❌ |
-| Kitchen scale | Independent reference | Gripper must come off; "part below the gauge" is hard to define | optional, by hand |
-| Fit m from a slow wrist rotation (F vs a_y) | Many a_y values, linearity check | Moving: inertia, hysteresis | ❌ |
-| Rod mass = rod − empty (both down/up) | Same method, same gauge | Two uncertainties add | ✅ |
-| Rod mass from scale only | Easy (rod comes off) | — | optional cross-check |
+| **One 10 s reading, gauge axis vertical, m = \|raw\| / g** | Simplest; same flow as C6; no IMU | Relies on the C6 zero; pose tilt δ costs cos δ (3° → 0.1 %) | ✅ (user) |
+| Down / up pair, m = \|F_down − F_up\| / 2g | Offset cancels | Two poses per reading; more script | ❌ (zero known since C6) |
+| m = \|raw\| / \|a_y\| from the IMU | Any pose | Uncalibrated IMU (C2) | ❌ |
+| Kitchen scale | Independent reference | Gripper must come off | optional |
+| Fit m from a slow wrist rotation | Linearity check | Moving: inertia, hysteresis | ❌ |
 
 ## Setup
 
-- Robot moved **by hand / pendant** to gauge axis down / up, still while measuring.
-- Script: [measure.py](measure.py) `empty|rod` — asks you to turn the axis DOWN (Enter → 10 s), then UP (Enter → 10 s); prints m for this pair and for all pairs so far (mean, σ, max deviation, PASS), `GRIPPER_MASS`, `ROD_MASS`. Saves `data/<time>_<label>_down|up.csv`, `data/masses.csv`, `plots/<time>_<label>.png`.
-- Any `F_OFFSET` in the firmware (it cancels).
-- Commit: _(fill in)_.
+- Robot pose set **by the user** (gauge axis vertical), still while measuring.
+- Firmware with the C6 zero (`F_OFFSET` −306973).
+- Script: [measure.py](measure.py) `LABEL` — 10 s of `/arduino_force_raw`, prints raw mean, noise σ and **m = |raw mean| / g**; saves `data/<time>_<LABEL>.csv`, `plots/<time>_<LABEL>.png`.
 
 ## Method
 
-- Gripper empty, ≥ 5 times (move away and back each time):
+- Gripper empty:
 ```bash
 python3 docs/C3_gripper_mass/measure.py empty
 ```
-- Rod gripped (`ros2 topic pub --once /gripper_cmd std_msgs/msg/Int32 "{data: 1}"`), ≥ 5 times: `measure.py rod`.
-- Put `GRIPPER_MASS`, `ROD_MASS` (and C6's `F_OFFSET`) in the sketch, flash, then [C6](../C6_remove_tare/README.md#method) steps 4–5.
+- Rod gripped: `measure.py rod` → `ROD_MASS` = rod − empty.
+- Put `GRIPPER_MASS`, `ROD_MASS` in the sketch, flash, then the [safety re-check](../C6_remove_tare/README.md#safety-re-check-after-step-3).
 
 ## Results
 
-_(after the robot runs)_
+One 10 s reading, gripper empty, gauge axis vertical (pose set by the user), C6 zero flashed (2026-12-05). Judged enough by the user.
 
-| Item | Empty (gripper) | Rod |
-|---|---|---|
-| m (mean) | — g | — g (rod − empty) |
-| Repeatability σ (pairs) | — g (n = ) | — g |
-| Noise of one pair | — g | — g |
-| Max deviation from mean (pass ±5 %) | — % | — % |
-| Kitchen scale (optional) | — g | — g |
-| Uncertainty (2σ) | — g | — g |
+![empty](plots/20261205-121248_empty.png)
 
-- Plots: `plots/<time>_<label>.png` — raw force down/up vs time, m per pair with ±5 % band.
-- Uncertainty: repeatability + noise; a tilt δ of the hand-set pose scales m by cos δ (5° → 0.4 %); IMU not used.
+| Item | Value |
+|---|---|
+| raw mean | **+3.290 N** (n = 106, 10.6 Hz) |
+| m = \|raw\| / g | **335.5 g** |
+| Noise σ | 0.0 mN: every sample read 3.29 → below the 0.01 N step; resolution ±5 mN → **±0.5 g** |
+| Rod | not measured (`ROD_MASS` stays 0.1 kg) |
+
+- Takeaway: the gripper is 336 g, not the 0.5 kg guess.
+- Sign: raw is **positive** in this pose, while the IMU read a_y ≈ −9.82 m/s² in the same kind of pose (C6 flash check) → `corrected = raw − m·a_y` adds the weight instead of removing it (see Open).
 
 ## Decision / values
 
-- `GRIPPER_MASS` = _TODO_ kg (was 0.5, guessed), `ROD_MASS` = _TODO_ kg (was 0.1).
-- Order: C6's offset and C3's masses come from one session; C6's **pass check** needs C3 → graph keeps `C3 → C6`.
+- `GRIPPER_MASS` = **0.336 kg** (was 0.5, guessed). `ROD_MASS` = 0.1 kg unchanged (not measured).
+- Order: C6 (done) → C3 (uses its zero).
 
 ## Open
 
-- Robot runs, results table, plot.
-- If the C6 check reads ≈ ±2·m·g at down/up (instead of ≈ 0): the sign of `load` in the sketch is wrong → flip it.
+- ⚠️ **Correction sign**: expected corrected ≈ 2·m·g ≈ 6.6 N at rest with the gauge axis vertical (> 5 N stop). Decide the fix before running `main.py`.
+- `ROD_MASS` not measured (`measure.py rod`, if needed).
+- Safety re-check (C6 + C3) after the sign is settled and the sketch is flashed.

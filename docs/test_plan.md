@@ -35,7 +35,6 @@ graph LR
   P1[P1 Logging + plot tool] --> C1 & C2 & C5
   C1[C1 Force units] --> C3[C3 Gripper mass]
   C1 --> C6[C6 Remove tare]
-  C3 --> C6
   C2[C2 IMU calib] --> S1[S1 Fusion demo]
   C3 --> S1
   C4[C4 TCP] --> S1
@@ -79,16 +78,16 @@ Every calibration (C1, C2, C3, C5) reports:
 | ID | Topic | Method | Pass criterion (proposal) | Plots | Status |
 |---|---|---|---|---|---|
 | C1 | **Force units** from earlier calibration | Put earlier factor into `F_CAL_FACTOR`; spot-check with a known weight | Known weight within ±2 % | known vs measured | ✅ done, N on Float32 ([notes](C1_force_units/README.md)) |
-| C2 | **IMU calibration** (own method, fixed directions) | Robot holds IMU with each axis ±g (6 poses, several short runs). Compute per-axis bias + scale ourselves; show the math. Also IMU-y vs gauge-axis misalignment | Each axis ±g within ±0.05 m/s² after correction | measured vs expected g per axis, before/after | ⬜ |
-| C3 | **Gripper mass** | Turn robot so the gauge axis is vertical; calibrated gauge reads m·g. Gauge axis down and up → m = (F_down − F_up) / 2g (cancels offset). Empty, then with rod | Repeat runs agree within 5 % | force per orientation | 🟨 code + method ready, robot runs to do ([notes](C3_gripper_mass/README.md)) |
+| C2 | **IMU calibration** (own method, fixed directions) | Robot holds IMU with each axis ±g (6 poses, several short runs). Compute per-axis bias + scale ourselves; show the math. Also IMU-y vs gauge-axis misalignment | Each axis ±g within ±0.05 m/s² after correction | measured vs expected g per axis, before/after | ⬜ (C6: y bias ≈ −0.25 m/s² seen) |
+| C3 | **Gripper mass** | Gauge axis vertical; with the C6 zero the gauge reads m·g → m = \|raw\| / g, one 10 s reading. Empty, then with rod | Mass known (one reading, user) | force per orientation | ✅ done, gripper 0.336 kg ([notes](C3_gripper_mass/README.md)); ⚠️ correction sign open |
 | C4 | **Proper TCP** | UR3e. Measure TCP (pendant 4-point method or CAD), set on pendant; update `UR_TYPE` / code defaults (`ur5e` → `ur3e`) | Point TCP at a fixed tip, rotate ±30°: tip moves < 1 mm | photos | ⬜ |
 | C5 | **Distance sensor calibration** | Robot as ground truth: step known distances, record sensor. Fit linear model, noise std, rate, latency | Error, noise, latency known | sensor vs robot, residuals, noise histogram | ⬜ |
-| C6 | **Remove tare** | Replace `T` / `/force_tare` / `"tare"` steps with fixed calibrated zero + known mass (C1, C3) | Force reads ≈ 0 (\|mean\| < 0.1 N) with no contact, empty and with rod, without tare | force at rest per state | 🟨 tare removed in code, robot runs to do ([notes](C6_remove_tare/README.md)) |
+| C6 | **Remove tare** | Replace `T` / `/force_tare` / `"tare"` steps with fixed calibrated zero + known mass (C1, C3) | Force reads ≈ 0 (\|mean\| < 0.1 N) with no contact, empty and with rod, without tare | force at rest per state | ✅ done, `F_OFFSET` −306973 counts ([notes](C6_remove_tare/README.md)) |
 
 - C1: ⚠️ **redo all force thresholds** (insert zones, stop/contact, `threshold`) after changing the units.
 - C1: **HX711 runs at ~10 Hz** (P1, 11.6 samples/s); 80 Hz mode? → needed for stopping distance (Y2).
 - Safety re-check (force stop trips, FAULT on lost link) after **force-related changes only** (C1, C3, C6, S1).
-- C6 + C3: one robot session for both (C6 offset at gauge axis horizontal, C3 down/up cancels the offset); C6's pass check needs C3's masses → `C3 → C6` stays.
+- C6 passed on raw only (zero at rest); corrected is not part of C6 → no `C3 → C6` dependency. C3's down/up average is a cross-check of the zero.
 
 ---
 

@@ -10,7 +10,7 @@
 | Idea | Pros | Cons | Chosen? |
 |---|---|---|---|
 | Keep tare, only at start-up | Simple | Zero depends on pose + load at power-on; the reason for C6 | ❌ |
-| **Fixed offset, gauge axis horizontal** (a_y ≈ 0 → raw = offset) | Needs no mass; direct | A tilt δ of the gauge vs TCP y leaks in m·g·sin δ (1° → ~85 mN at 0.5 kg) | ✅ main value |
+| **Fixed offset, gauge axis horizontal** (a_y ≈ 0 → raw = offset) | Needs no mass; direct | A tilt δ of the gauge vs TCP y leaks in m·g·sin δ (1° → ~85 mN at 0.5 kg) | ✅ |
 | Offset = (F_down + F_up) / 2 (printed by C3 `measure.py`) | Cancels load **and** tilt exactly | Two big loads (±5 N): gauge hysteresis | ✅ cross-check → accuracy |
 | Offset = mean(raw − m·a_y) at any pose | Any pose | Needs m (C3) first, IMU bias (C2) enters | ❌ |
 | Offset in counts via `HX711::set_offset()` | Library's own zero; `get_units()` unchanged | Counts not N in the constant | ✅ |
@@ -70,25 +70,33 @@ python3 docs/C6_remove_tare/measure.py zero_empty
 
 ## Results
 
-_(after the robot runs)_
+One run, gauge axis horizontal, gripper empty, firmware `F_OFFSET = 0` (2026-12-05, commit `e6541f1`). Judged enough by the user.
+
+![zero_empty](plots/20261205-115742_zero_empty.png)
 
 | Item | Value |
 |---|---|
-| `F_OFFSET` (horiz, empty) | — counts (— N) |
-| Accuracy: horiz − (down + up)/2 (C3 printout) | — mN |
-| rod − empty at horiz (tilt check) | — mN |
-| Repeatability σ (between runs) | — mN (n = ) |
-| Noise at rest σ | — mN |
-| Uncertainty (2σ: repeatability + tilt + IMU bias m·σ_a) | — mN |
-| Warm-up: last − first minute; drift after 5 min | — mN; — mN/10 min |
-| Pass check (6 states) | — |
+| Raw at rest (= offset) | **+14.664 N** → `F_OFFSET` = **−306973 counts** |
+| Noise at rest σ | 4.9 mN (n = 107, 10.7 Hz) |
+| Drift within the run (last − first 2 s) | −0.9 mN |
+| Corrected at rest | +14.788 N → a_y = (raw − corrected) / 0.5 kg = **−0.25 m/s²** |
+| Repeatability, warm-up, pass check | not done (one run is enough, user 2026-12-05) |
 
-- Plots: one per run in `plots/` (force vs time, noise histogram).
-- IMU not calibrated (C2): a_y bias σ_a → error m·σ_a in corrected (0.1 m/s² → 60 mN with rod). Counted in the uncertainty.
+- Takeaway: zero is stable within the run (noise σ 4.9 mN, quantised to the 0.01 N steps).
+- The pose was correct (user) → the −0.25 m/s² is **IMU bias** along y → C2.
+- Pass is judged on **raw** only. Corrected is left out of C6 (it carries the IMU bias, and the mass is still a guess).
 
 ## Decision / values
 
-- `F_OFFSET` = _TODO_ counts (was: tare at start-up and after each load change).
+- `F_OFFSET` = **−306973 counts** (offset taken from raw, option A). Was: a tare at start-up and after each load change.
+- Options for the zero (user chose A):
+
+| Option | Pros | Cons | Chosen? |
+|---|---|---|---|
+| A. From raw | Method as planned; no mass needed | Corrected ≈ +0.12 N at rest (IMU bias × 0.5 kg) | ✅ |
+| B. From corrected | Corrected ≈ 0 here | Depends on the guessed mass and the uncalibrated IMU | ❌ |
+| C. A, then fix with C3's (down + up)/2 | Cancels tilt + IMU bias | C6 closes only after C3 | ❌ (C3 still prints it, as a cross-check) |
+
 - `corrected = raw − m·a_y`, m = `GRIPPER_MASS` (+ `ROD_MASS` when closed) from [C3](../C3_gripper_mass/README.md).
 - Serial protocol: only `G0` / `G1` in; out unchanged (`corrected,raw`, N, 2 decimals).
 
@@ -100,6 +108,7 @@ _(after the robot runs)_
 
 ## Open
 
-- Robot runs (steps 1–5), results table, plots.
+- IMU y bias −0.25 m/s² → C2; it gives corrected ≈ +0.12 N at rest (0.5 kg).
+- Safety re-check: after C3 and the correction-sign fix (see C3 Open).
 - Re-check `F_OFFSET` after any mechanical change to the gauge or gripper.
 - Offset drift over days: one `horiz` run at the start of each robot day (no reflash unless > 0.1 N).

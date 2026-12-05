@@ -40,9 +40,9 @@ const int GRIPPER_CLOSE_DEG = 115;
 const float F_CAL_FACTOR = -20934.0f;
 // Raw counts with nothing on the gauge (gauge axis horizontal, a_y = 0),
 // docs/C6_remove_tare. 0 = not measured yet: raw then reads counts / F_CAL_FACTOR.
-const long  F_OFFSET     = 0;         // TODO C6
-const float GRIPPER_MASS = 0.5f;      // kg below the gauge. TODO C3, assumed for now
-const float ROD_MASS     = 0.1f;      // kg. TODO C3
+const long  F_OFFSET     = -306973;   // C6, 2026-12-05 (raw +14.664 N with offset 0)
+const float GRIPPER_MASS = 0.336f;    // kg below the gauge, C3 2026-12-05 (raw 3.29 N / g)
+const float ROD_MASS     = 0.1f;      // kg, not measured (C3 measured the gripper only)
 
 float m = GRIPPER_MASS;  // kg currently below the gauge
 
