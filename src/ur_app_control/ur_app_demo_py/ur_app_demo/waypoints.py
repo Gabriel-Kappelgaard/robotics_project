@@ -59,6 +59,11 @@ on the x/z it got there with.
 During an insert, `threshold` doesn't back off or wait: it stops the push
 or slide and goes straight on to the next offset, at the same y (no feed).
 A slide without feed moves only sideways, so `threshold` doesn't stop it.
+An insert may add "zones": a list of {"until_y", "speed", "threshold",
+"contact"} (m, m/s, mN, mN), in push order. While the TCP hasn't passed a
+zone's until_y (base_link), that zone's push speed, stop threshold and
+contact threshold apply; past the last until_y the last zone does. Without
+zones: "speed" (or speed_l), `threshold` and `contact_threshold`.
 
 The TCP is whatever is configured on the robot; with a zero TCP offset (the
 URSim default) it is tool0.
@@ -160,9 +165,17 @@ def parse_step(i, wp):
     if wp.get("insert"):
         if "pose" not in wp:
             raise ValueError(f'step {name}: "insert" needs a "pose"')
+        zones = [dict(z) for z in wp.get("zones", [])]
+        for z in zones:
+            if set(z) != {"until_y", "speed", "threshold", "contact"}:
+                raise ValueError(f'step {name}: each zone needs exactly '
+                                 '"until_y", "speed", "threshold", "contact"')
+            if not 0 <= z["contact"] < z["threshold"]:
+                raise ValueError(f'step {name}: zone at y={z["until_y"]}: '
+                                 'contact must be below threshold')
         return {"name": name, "move": "insert", "speed": speed,
                 "force_stop": True, "pose": to_ur_pose(wp["pose"]),
-                "goal": wp["pose"][:3]}
+                "goal": wp["pose"][:3], "zones": zones}
     if "pose" in wp:
         return {"name": name, "move": "linear" if wp.get("linear") else "pose",
                 "speed": speed, "pose": to_ur_pose(wp["pose"]),
@@ -241,6 +254,7 @@ class WaypointMove(Node):
         self.center = (0.0, 0.0)  # insert step: x/z the spiral is around
         self.contact_y = None   # insert step: y of the contact that began it
         self.feed = False       # insert step: is this slide feeding along y
+        self.zone = None        # insert step: zone the push speed is from
         self.t_pause_end = 0.0
         self.force = None
         self.t_force = 0.0
@@ -388,11 +402,23 @@ class WaypointMove(Node):
         goal_y = self.waypoints[self.idx]["goal"][1]
         return 1.0 if goal_y > self._tcp_base_link()[1] else -1.0
 
+    def _limits(self):
+        """Insert: {"speed", "threshold", "contact"} at the TCP's current y."""
+        wp = self.waypoints[self.idx]
+        zone = {"speed": wp["speed"] or self.p["speed_l"],
+                "threshold": self.thr,
+                "contact": self.p["contact_threshold"]}
+        y = self._tcp_base_link()[1]
+        for zone in wp["zones"]:
+            if self.push_dir * (y - zone["until_y"]) < 0:   # not past it yet
+                break
+        return zone
+
     def _push(self):
         """Push along y towards the goal with a speed command; _tick stops it."""
-        wp = self.waypoints[self.idx]
         self.push_dir = self._push_dir()
-        v = (wp["speed"] or self.p["speed_l"]) * self.push_dir
+        self.zone = self._limits()
+        v = self.zone["speed"] * self.push_dir
         self.push_v = [0.0, -v, 0.0, 0.0, 0.0, 0.0]   # base_link y = -UR y
         self.rc.speedL(self.push_v, self.p["acc_l"], SPEED_T)
         self.state = "PUSH"
@@ -437,7 +463,7 @@ class WaypointMove(Node):
         gx, gy, gz = wp["goal"]
         y = self._tcp_base_link()[1]
         # Feed further in while sliding, unless already pressed to threshold
-        self.feed = abs(self.force) < self.thr - self.hyst
+        self.feed = abs(self.force) < self._limits()["threshold"] - self.hyst
         if self.feed:
             y += self.push_dir * self.p["search_feed_mm"] / 1000
             if self.push_dir * (y - gy) > 0:   # not past the goal
@@ -479,17 +505,19 @@ class WaypointMove(Node):
         elif self.t_clear is None:
             self.t_clear = now
         # Stop here, not in the timer, to save up to one timer period.
-        if (self.use_force and self.state in ACTIVE
-                and self.waypoints[self.idx]["force_stop"]
-                and size >= self.thr):
-            if self.state == "MOVING":
+        if not (self.use_force and self.state in ACTIVE):
+            return
+        if self.state == "MOVING":
+            if self.waypoints[self.idx]["force_stop"] and size >= self.thr:
                 self._force_stop("force over threshold")
-            elif self.state != "SHIFT" or self.feed:
-                # Insert: no backoff, slide on to the next offset (no feed)
+            return
+        lim = self._limits()   # insert: thresholds at the current y
+        if size >= lim["threshold"]:
+            if self.state != "SHIFT" or self.feed:
+                # No backoff: slide on to the next offset (no feed)
                 self._stop_motion()
                 self._next_offset()
-        elif (self.use_force and self.state == "PUSH"
-                and size >= self.p["contact_threshold"]):
+        elif self.state == "PUSH" and size >= lim["contact"]:
             self._on_contact()
 
     def _tick(self):
@@ -510,6 +538,12 @@ class WaypointMove(Node):
                 self.get_logger().info(
                     f"inserted after {self.search} search offset(s)")
                 self._pause(self.p["pause_s"])
+            elif self._limits() != self.zone:   # entered the next zone
+                self._push()
+                self.get_logger().info(
+                    f'zone until y={self.zone["until_y"]}: '
+                    f'{self.zone["speed"]} m/s, threshold '
+                    f'{self.zone["threshold"]} mN, contact {self.zone["contact"]} mN')
             return
         if self.state == "SHIFT":
             if not self.rc.getAsyncOperationProgressEx().isAsyncOperationRunning():
@@ -518,7 +552,7 @@ class WaypointMove(Node):
             return
         if self.state == "SETTLE":
             if time.monotonic() >= self.t_pause_end:
-                if abs(self.force) < self.p["contact_threshold"] - self.hyst:
+                if abs(self.force) < self._limits()["contact"] - self.hyst:
                     self._push()            # clear of what it hit: push on
                 else:
                     self._next_offset()     # still touching: next offset

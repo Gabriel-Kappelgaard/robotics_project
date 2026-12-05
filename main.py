@@ -24,6 +24,9 @@ Each step is done in order, top to bottom. Kinds of steps:
         slides on) and turns the last joint +-SEARCH_ROT_DEG (alternate
         slides); a contact SEARCH_RESET_MM further in starts a new search
         around where it got to
+    {"name": "...", "pose": [...], "insert": True, "zones": INSERT_ZONES}
+        same, with the push speed and both thresholds set by how far in the
+        rod is (see INSERT_ZONES)
     {"name": "...", "gripper": "close"}   or   "open"
     {"name": "...", "tare": True}
         zero the force sensor; do it whenever the load on it changes (rod
@@ -83,6 +86,16 @@ INSERTED_IN_HOLE = [-0.369, 0.043, 0.176, -180.0, -0.0, -90.0]
 
 ABOVE_HOLE = [-0.369, 0.043, 0.241, -180.0, -0.0, -90.0]
 
+# Insert speed and force limits by depth, in push order (y goes from
+# ALIGN_HOLE's 0.163 down to INSERTED_IN_HOLE's 0.043). A zone applies until
+# the TCP passes its until_y; past the last one, the last zone applies.
+#   until_y: m (base_link y)   speed: m/s   threshold, contact: mN
+# TODO tune: these all equal the current settings.
+INSERT_ZONES = [
+    {"until_y": 0.100, "speed": 0.02, "threshold": 5000, "contact": 4000},
+    {"until_y": 0.043, "speed": 0.02, "threshold": 5000, "contact": 4000},
+]
+
 # ---------------------------------------------------------------------------
 # STEPS
 # ---------------------------------------------------------------------------
@@ -95,7 +108,8 @@ STEPS = [
     {"name": "zero with rod",  "tare": True},
 
     {"name": "above place",    "pose": ALIGN_HOLE},
-    {"name": "insert",         "pose": INSERTED_IN_HOLE, "insert": True, "speed": 0.02},
+    {"name": "insert",         "pose": INSERTED_IN_HOLE, "insert": True,
+     "zones": INSERT_ZONES},
     {"name": "release the rod", "gripper": "open"},
     {"name": "zero empty",     "tare": True},
     {"name": "up from place",  "pose": ABOVE_HOLE, "linear": True},
