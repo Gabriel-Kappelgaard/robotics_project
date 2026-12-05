@@ -31,16 +31,30 @@
 
 ## Setup
 
-- Data: Y1 in-process csv log from `waypoints.py` (columns `t`, `y`, `distance`; rename `COL_*` in `kalman.py` if Y1 differs).
-- Run: `python3 docs/S2_kalman/kalman.py <log.csv> [--q-mm 0.1] [--r-mm 2.0]` → prints std sensor vs Kalman, writes `plots/<log>_kalman.png`.
+- Data: Y1 in-process log `docs/Y1_full_cycle/data/<run>/ticks.csv` (one row per 20 ms tick; `t`, `y`, `distance`, `distance_age`).
+- Run: `python3 docs/S2_kalman/kalman.py docs/Y1_full_cycle/data/<run> [--t0 S --t1 S] [--q-mm 0.1] [--r-mm 2.0]` (window = gripper at the hole) → prints std sensor vs Kalman, writes `plots/<run>_kalman.png`.
 - Checked on synthetic data (20 Hz, σ 2 mm, 3 mm steps): sensor std 2.3 mm → Kalman 0.5 mm.
 
 ## Results
 
-- _(add: plot from a real Y1 run)_
+**Run `20261205-200030_log_check`** (Y1 log, full cycle: insert + 5 regrips + final push, distance stop off, no RTDE drops), window 13.5–202.3 s (first insert → final release):
+
+![kalman](plots/20261205-200030_log_check_kalman.png)
+
+| Q σ (mm/tick) | R σ (mm) | std vs robot y: sensor | Kalman |
+|---|---|---|---|
+| **0.1** | **2** | 2.93 mm | **2.01 mm** |
+| 0.3 | 2 | 2.93 mm | 2.23 mm |
+| 1.0 | 2 | 2.93 mm | 2.50 mm |
+| 0.1 | 3 | 2.93 mm | 1.93 mm |
+
+- Kalman is less noisy than the sensor (2.0 vs 2.9 mm) → pass criterion 2 ✅ (proof of concept).
+- Sensor tracks robot y in every push; offset d − y = −27 … −31 mm over 15–135 mm (in this setup nearly linear, unlike C5's +11 mm at 30 mm).
+- What's left in the Kalman std is mostly the offset shifting by ±2 mm between pushes (sensor systematic error), which no filter on this sensor removes; the noise itself is smoothed.
+- Sensor noise in the real setup σ ≈ 2.9 mm (C5 bench: 1.3–2.6 mm); R = (3 mm)² gives about the same result.
 
 ## Open
 
-- Below ~70 mm the sensor reads long (C5: +11 mm at ~30 mm), so most of the insert is outside the fit. The "std vs robot y" still shows the noise drop; the absolute 25 mm needs the taught point or extra C5 points 20–80 mm.
+- Final protrusion 25 mm ± tolerance: not checked (needs a ruler reading at the end of a run + the protrusion constant). End of this run: sensor 20.2 mm, Kalman 21.7 mm, robot y 45.6 mm.
 - Protrusion = d + constant (fingers on the rod end, sensor 2 cm ahead) → measure the constant once with a ruler.
-- New sensor sample detected by a change in value (repeated equal readings are skipped); use a sample-age column if Y1 logs one.
+- New sensor sample = `distance_age` < 20 ms (one tick). `t` (robot clock) freezes during RTDE drops → discard those runs.
