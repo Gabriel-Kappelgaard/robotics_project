@@ -1,0 +1,33 @@
+{
+  "label": "xyz",
+  "note": "tool-frame moves xyz, 0.1 m, 0.25 m/s, 1.0 m/s^2",
+  "git": "97f039d-dirty",
+  "start": "2026-12-05T13:02:55",
+  "duration_s": 120.0,
+  "topics": [
+    "/arduino_accel",
+    "/arduino_force_raw",
+    "/arduino_force"
+  ],
+  "robot_ip": "192.168.1.254",
+  "ok": false,
+  "problems": [
+    "stopped early (Ctrl+C)",
+    "cut off during the z leg (z moved toward the table; run.py z direction flipped after this run)"
+  ],
+  "recorded_s": 8.02,
+  "clock": {
+    "t": "robot timestamp (s)",
+    "host_per_robot_s": 0.99411
+  },
+  "pauses": [],
+  "max_pause_s": 0.0,
+  "robot_rate_hz": 500.0,
+  "robot_samples": 4002,
+  "robot_missed_packets": 101,
+  "topic_samples": {
+    "/arduino_accel": 800,
+    "/arduino_force_raw": 85,
+    "/arduino_force": 85
+  }
+}

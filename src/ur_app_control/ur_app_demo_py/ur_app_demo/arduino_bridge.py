@@ -2,7 +2,9 @@
 """Bridge between an Arduino (serial) and ROS 2.
 
 Arduino -> ROS: lines "corrected,raw" (signed force in N) are published as
-    Float32 on /arduino_force (corrected) and /arduino_force_raw (raw).
+    Float32 on /arduino_force (corrected) and /arduino_force_raw (raw);
+    lines "ax,ay,az" (BNO055 accelerometer, m/s^2, ~100 Hz) as
+    geometry_msgs/Vector3 on /arduino_accel.
 ROS -> Arduino: Int32 messages on /gripper_cmd are written as "G<value>\\n".
     G1 = close the gripper (holds the rod), G0 = open (empty). The sketch
     moves the gripper and switches the mass compensation.
@@ -11,6 +13,7 @@ One node owns the serial port, so both directions live here.
 import rclpy
 import serial
 from rclpy.node import Node
+from geometry_msgs.msg import Vector3
 from std_msgs.msg import Float32, Int32
 
 
@@ -26,6 +29,7 @@ class ArduinoBridge(Node):
         self._buf = b''
         self._pub = self.create_publisher(Float32, 'arduino_force', 10)
         self._pub_raw = self.create_publisher(Float32, 'arduino_force_raw', 10)
+        self._pub_acc = self.create_publisher(Vector3, 'arduino_accel', 10)
         self.create_subscription(Int32, 'gripper_cmd', self._on_gripper_cmd, 10)
         self.create_timer(0.01, self._poll)
 
@@ -43,7 +47,11 @@ class ArduinoBridge(Node):
         while b'\n' in self._buf:
             line, self._buf = self._buf.split(b'\n', 1)
             try:
-                corrected, raw = (float(v) for v in line.split(b','))
+                v = [float(x) for x in line.split(b',')]
+                if len(v) == 3:
+                    self._pub_acc.publish(Vector3(x=v[0], y=v[1], z=v[2]))
+                    continue
+                corrected, raw = v
                 self._pub.publish(Float32(data=corrected))
                 self._pub_raw.publish(Float32(data=raw))
                 self.get_logger().info(f'published {line.strip()!r}', throttle_duration_sec=1.0)

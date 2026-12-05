@@ -2,7 +2,10 @@
   Uno R3: HX711 strain gauge + BNO055.
   Streams the force on the gauge, with the load's own weight and inertia
   removed (corrected), and as measured (raw), in newtons, 2 decimals (115200 baud):
-      corrected_N,raw_N
+      corrected_N,raw_N          (at the HX711 rate, ~10 Hz)
+  and, in between, the BNO055 accelerometer in m/s^2 (docs/C2_imu_calibration):
+      ax,ay,az                   (every ACC_PERIOD_MS, 100 Hz)
+  The bridge tells them apart by the number of fields.
   Signed: pushing along the gauge is positive, pulling (e.g. the weight of
   a hanging load) is negative; a sideways hit on the rod bends the gauge
   and can read either way. waypoints compares the size to its thresholds.
@@ -34,6 +37,7 @@
 // Hobby servo; angles found with gripper_test.ino.
 const int GRIPPER_OPEN_DEG  = 50;
 const int GRIPPER_CLOSE_DEG = 115;
+const unsigned long ACC_PERIOD_MS = 10;  // accelerometer line every 10 ms (100 Hz)
 
 // Raw counts per newton (bench calibration, push, 0-2 kg: 205.29 counts/g / g,
 // see docs/C1_force_units). Negative so pushing reads positive in this mounting.
@@ -70,8 +74,26 @@ void readCommands() {
   }
 }
 
+// An Arduino reset (e.g. the bridge opening the port) can land in the middle of
+// a BNO055 read; the BNO055 is not reset and keeps holding SDA low, so every
+// later boot hangs. Clocking SCL until SDA is released frees it (I2C bus clear).
+void clearI2CBus() {
+  pinMode(SDA, INPUT_PULLUP);
+  pinMode(SCL, INPUT_PULLUP);
+  for (int i = 0; i < 9 && digitalRead(SDA) == LOW; i++) {
+    pinMode(SCL, OUTPUT);       // drive SCL low ...
+    digitalWrite(SCL, LOW);
+    delayMicroseconds(5);
+    pinMode(SCL, INPUT_PULLUP); // ... and release it high
+    delayMicroseconds(5);
+  }
+}
+
 void setup() {
   Serial.begin(115200);
+  clearI2CBus();
+  Wire.begin();
+  Wire.setWireTimeout(3000, true);  // a stuck transfer times out instead of hanging the loop
   Serial.setTimeout(10);  // parseInt never stalls the loop for long
   gripper.attach(GRIPPER_PIN);
   gripper.write(GRIPPER_OPEN_DEG);
@@ -86,8 +108,22 @@ void setup() {
   strain_gauge.set_offset(F_OFFSET);
 }
 
+// Accelerometer (gravity + motion, as measured), one line every ACC_PERIOD_MS.
+void sendAccel() {
+  static unsigned long last = 0;
+  if (millis() - last < ACC_PERIOD_MS) return;
+  last = millis();
+  imu::Vector<3> a = bno.getVector(Adafruit_BNO055::VECTOR_ACCELEROMETER);
+  Serial.print(a.x(), 2);
+  Serial.print(',');
+  Serial.print(a.y(), 2);
+  Serial.print(',');
+  Serial.println(a.z(), 2);
+}
+
 void loop() {
   readCommands();
+  sendAccel();
   if (!strain_gauge.is_ready()) return;  // runs at the HX711 rate (10 or 80 Hz)
 
   float load = m * getAxialAcceleration();  // the load's own weight + inertia

@@ -78,7 +78,7 @@ Every calibration (C1, C2, C3, C5) reports:
 | ID | Topic | Method | Pass criterion (proposal) | Plots | Status |
 |---|---|---|---|---|---|
 | C1 | **Force units** from earlier calibration | Put earlier factor into `F_CAL_FACTOR`; spot-check with a known weight | Known weight within ±2 % | known vs measured | ✅ done, N on Float32 ([notes](C1_force_units/README.md)) |
-| C2 | **IMU calibration** (own method, fixed directions) | Robot holds IMU with each axis ±g (6 poses, several short runs). Compute per-axis bias + scale ourselves; show the math. Also IMU-y vs gauge-axis misalignment | Each axis ±g within ±0.05 m/s² after correction | measured vs expected g per axis, before/after | ⬜ (C6: y bias ≈ −0.25 m/s² seen) |
+| C2 | **IMU calibration** (own method, robot moves) | Robot moves 10 cm along tool x, y, z and back (`run.py`); fit IMU = M · robot accel (least squares) → mounting rotation + scale, IMU lag; gauge axis vs IMU +y; correction sign. No bias (user) | IMU vs robot residual RMS < 0.05 m/s² per axis after calibration | robot vs IMU before/after, residuals, lag | ✅ done (3 Hz low-pass): mounting 0.4°, residual 0.02–0.03 m/s², gauge = IMU −y (0.4°), correction sign → `raw + m·a_y` for S1 ([notes](C2_imu_calibration/README.md)) |
 | C3 | **Gripper mass** | Gauge axis vertical; with the C6 zero the gauge reads m·g → m = \|raw\| / g, one 10 s reading. Empty, then with rod | Mass known (one reading, user) | force per orientation | ✅ done, gripper 0.336 kg, rod 0.060 kg ([notes](C3_gripper_mass/README.md)) |
 | C4 | **Proper TCP** | UR3e. Measure TCP (pendant 4-point method or CAD), set on pendant; update `UR_TYPE` / code defaults (`ur5e` → `ur3e`) | Point TCP at a fixed tip, rotate ±30°: tip moves < 1 mm | photos | ⬜ |
 | C5 | **Distance sensor calibration** | Robot as ground truth: step known distances, record sensor. Fit linear model, noise std, rate, latency | Error, noise, latency known | sensor vs robot, residuals, noise histogram | ⬜ |
@@ -89,6 +89,7 @@ Every calibration (C1, C2, C3, C5) reports:
 - Safety re-check (force stop trips, FAULT on lost link) after **force-related changes only** (C1, C3, C6, S1).
 - C6 and C3 are calibrated on the **raw** force only; corrected (raw − m·a_y) is for the fusion and is checked in S1.
 - S1 hint (from C3): with the gauge axis vertical, raw +3.29 N while the IMU read a_y ≈ −9.82 m/s² → the correction's sign may be inverted (would read ≈ 2·m·g at rest). Check in S1.
+- S1 from C2: sign confirmed with motion → **`corrected = raw + m·a_y`**; low-pass a_y (gripper vibration ±1–2 m/s²) and match the gauge's ~170 ms extra lag ([C2](C2_imu_calibration/README.md#decision--values)).
 
 ---
 
