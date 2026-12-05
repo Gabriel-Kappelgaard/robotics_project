@@ -64,6 +64,10 @@ SEARCH_MAX_MM = 1.0        # insert: search up to this far from the hole's x/z
 SEARCH_RESET_MM = 1.0      # insert: this much further in, start a new search
 SEARCH_FEED_MM = 0.25      # insert: push this much further in during each slide
 SEARCH_ROT_DEG = 0.5       # insert: turn the last joint +-this on alternate slides
+# Inside the hole the rod can't slide 1 mm sideways: finer search there
+# (zones "in the hole" and REGRIP_ZONES).
+SEARCH_IN_STEP_MM = 0.25     # insert: x/z step for searches inside the hole
+SEARCH_IN_MAX_MM = 0.5      # insert: up to this far, inside the hole
 # Insert stops at INSERT_STOP_Y (robot, precise) or when the distance sensor
 # reads INSERT_STOP_DISTANCE or less, whichever first (docs/C5_distance_sensor).
 # Both = the rod sticks out 25 mm. Teach: put the rod at 25 mm by hand, read
@@ -100,13 +104,13 @@ ABOVE_HOLE = [-0.369, INSERT_STOP_Y, 0.241, -180.0, -0.0, -90.0]
 # closed on nothing (behind the rod end): it becomes the final push, the
 # closed fingers push the rod's back end to FINAL_STOP_Y / FINAL_STOP_DISTANCE
 # (25 mm sticking out at the back), and the remaining regrips are skipped.
-REGRIP_BACKS = [0.030, 0.030] + [0.100] * 6   # m, along +y (away from the hole)
+REGRIP_BACKS = [0.020, 0.035] + [0.100] * 6   # m, along +y (away from the hole)
 EMPTY_AFTER_MM = 25         # mm of push to judge "empty" over
-EMPTY_BELOW = 2.0           # N, gripped pushes read > 2 N, empty <= 1 N
+EMPTY_BELOW = 1.5           # N, gripped pushes read > 2 N, empty <= 1 N
 # Taught: rod by hand 25 mm out at the back, gripper closed, fingers on
 # the rod end; y (pendant / RViz) and /arduino_distance.
-FINAL_STOP_Y = 0.031           # m, base_link y (taught 2026-12-05)
-FINAL_STOP_DISTANCE = 0.020    # m, /arduino_distance (taught; below the 70 mm fit range)
+FINAL_STOP_Y = 0.046           # m, base_link y (taught 0.031, +15 mm further out, user)
+FINAL_STOP_DISTANCE = 0.035    # m, /arduino_distance (taught 0.020 +15 mm; below the 70 mm fit range)
 
 # Insert speed and force limits by depth, in push order (y goes from
 # ALIGN_HOLE's 0.163 down to INSERTED_IN_HOLE's 0.043). A zone applies until
@@ -118,13 +122,25 @@ FINAL_STOP_DISTANCE = 0.020    # m, /arduino_distance (taught; below the 70 mm f
 # FACE_Y = TCP y when the tip touches: face ~0.006 (final stop 0.031 - 25 mm)
 # + rod tip ~95 mm ahead of the grip (user). Check it in the log
 # ("contact at y=..."), then narrow the zone to 0.003 / 0.005.
-FACE_Y = 0.100              # m, estimate
+FACE_Y = 0.0800             # m, estimate
 FACE_BEFORE = 0.010         # m, slow zone starts this far before FACE_Y
 FACE_AFTER = 0.010          # m, and ends this far past it
 INSERT_ZONES = [
     {"until_y": FACE_Y + FACE_BEFORE, "speed": 0.02, "threshold": 5.0, "contact": 4.0},   # free approach
     {"until_y": FACE_Y - FACE_AFTER, "speed": 0.003, "threshold": 5.0, "contact": 2.0},   # face + entry
-    {"until_y": INSERT_STOP_Y, "speed": 0.0075, "threshold": 5.0, "contact": 4.0},        # in the hole
+    {"until_y": INSERT_STOP_Y, "speed": 0.02, "threshold": 4.0, "contact": 3.0,         # in the hole
+     "search_step_mm": SEARCH_IN_STEP_MM, "search_max_mm": SEARCH_IN_MAX_MM},
+]
+# The long (REGRIP_LONG) regrips: rod already sticks out on the far side ->
+# one zone, no slow face zone, higher limits. Short regrips: SHORT_REGRIP_ZONES.
+REGRIP_LONG = 0.100         # m, regrips this long or longer use REGRIP_ZONES
+# Short regrips: INSERT_ZONES speeds/forces, but the rod is already in the
+# hole -> fine search grid everywhere.
+SHORT_REGRIP_ZONES = [{**z, "search_step_mm": SEARCH_IN_STEP_MM,
+                       "search_max_mm": SEARCH_IN_MAX_MM} for z in INSERT_ZONES]
+REGRIP_ZONES = [
+    {"until_y": INSERT_STOP_Y, "speed": 0.03, "threshold": 8.0, "contact": 6.0,
+     "search_step_mm": SEARCH_IN_STEP_MM, "search_max_mm": SEARCH_IN_MAX_MM},
 ]
 
 # ---------------------------------------------------------------------------
@@ -148,7 +164,7 @@ STEPS = [
          "pose": [INSERTED_IN_HOLE[0], INSERT_STOP_Y + back, *INSERTED_IN_HOLE[2:]]},
         {"name": f"regrip {i}: grab",   "gripper": "close"},
         {"name": f"regrip {i}: insert", "pose": INSERTED_IN_HOLE, "insert": True,
-         "zones": INSERT_ZONES,
+         "zones": REGRIP_ZONES if back >= REGRIP_LONG else SHORT_REGRIP_ZONES,
          "empty_check": {"after_mm": EMPTY_AFTER_MM, "below": EMPTY_BELOW,
                          "goal_y": FINAL_STOP_Y, "stop_distance": FINAL_STOP_DISTANCE}},
         {"name": f"regrip {i}: release", "gripper": "open"},

@@ -60,6 +60,8 @@ An insert may add "zones": a list of {"until_y", "speed", "threshold",
 zone's until_y (base_link), that zone's push speed, stop threshold and
 contact threshold apply; past the last until_y the last zone does. Without
 zones: "speed" (or speed_l), `threshold` and `contact_threshold`.
+A zone may add "search_step_mm" / "search_max_mm" (default: the settings) for
+searches that start in it, e.g. finer steps once the rod is inside the hole.
 The push ends at the pose's y (robot, precise) or, with `stop_distance` > 0,
 as soon as /arduino_distance (HC-SR04 on the gripper, aimed along the push,
 docs/C5_distance_sensor) reads `stop_distance` or less, whichever comes first.
@@ -109,7 +111,7 @@ DECEL_J, DECEL_L = 2.0, 2.0    # rad/s^2, m/s^2   used when the force stop hits
 PAUSE_SECONDS = 0.5            # pause at each waypoint
 GRIPPER_SECONDS = 1.0          # wait after a gripper step for it to open/close
 SHIFT_SPEED, SHIFT_ACC = 0.01, 0.2    # m/s, m/s^2  sliding to a search offset
-SETTLE_SECONDS = 0.3           # after sliding, before judging the force
+SETTLE_SECONDS = 0.1           # after sliding, before judging the force
 # speedL's time argument. ur_rtde's speed thread on the robot calls
 # speedl(..., t=SPEED_T) in a loop; with time 0 it calls speedl without t,
 # the loop never yields and the controller stops with C271A1 (low level
@@ -180,9 +182,11 @@ def _parse_step(i, wp):
             raise ValueError(f'step {name}: "insert" needs a "pose"')
         zones = [dict(z) for z in wp.get("zones", [])]
         for z in zones:
-            if set(z) != {"until_y", "speed", "threshold", "contact"}:
+            keys = {"until_y", "speed", "threshold", "contact"}
+            if not keys <= set(z) <= keys | {"search_step_mm", "search_max_mm"}:
                 raise ValueError(f'step {name}: each zone needs exactly '
-                                 '"until_y", "speed", "threshold", "contact"')
+                                 '"until_y", "speed", "threshold", "contact" '
+                                 '(+ optional "search_step_mm", "search_max_mm")')
             if not 0 <= z["contact"] < z["threshold"]:
                 raise ValueError(f'step {name}: zone at y={z["until_y"]}: '
                                  'contact must be below threshold')
@@ -256,7 +260,8 @@ class WaypointMove(Node):
                     "insert without the force sensor: plain push, no search")
             elif not 0 <= p["contact_threshold"] < self.thr:
                 raise ValueError("set contact_threshold (N), below threshold")
-        self.offsets = search_offsets(p["search_step_mm"], p["search_max_mm"])
+        self.search_max = p["search_max_mm"]
+        self.offsets = search_offsets(p["search_step_mm"], self.search_max)
 
         self.get_logger().info(f"connecting to {ip}")
         self.rc = RTDEControlInterface(ip)
@@ -364,6 +369,7 @@ class WaypointMove(Node):
                 self.search = 0
                 self.push_y0, self.peak = self._tcp_base_link()[1], 0.0
                 self._push()
+                self._set_offsets()
             else:                       # resumed after a force stop
                 self._next_offset()
             return
@@ -428,6 +434,13 @@ class WaypointMove(Node):
         """+1 or -1: which way along base_link y the goal lies."""
         goal_y = self._goal_y()
         return 1.0 if goal_y > self._tcp_base_link()[1] else -1.0
+
+    def _set_offsets(self):
+        """Search grid from the zone at the current y."""
+        zone = self._limits()
+        step = zone.get("search_step_mm", self.p["search_step_mm"])
+        self.search_max = zone.get("search_max_mm", self.p["search_max_mm"])
+        self.offsets = search_offsets(step, self.search_max)
 
     def _limits(self):
         """Insert: {"speed", "threshold", "contact"} at the TCP's current y."""
@@ -504,6 +517,7 @@ class WaypointMove(Node):
                     f"z={self.center[1] * 1000:+.1f} mm")
             self.search = 0
             self.contact_y = y
+            self._set_offsets()
         self._next_offset()
 
     def _next_offset(self):
@@ -513,7 +527,7 @@ class WaypointMove(Node):
         self.search += 1
         if self.search >= len(self.offsets):
             self._fault(f'{wp["name"]}: no opening within '
-                        f'+-{self.p["search_max_mm"]} mm')
+                        f'+-{self.search_max} mm')
             return
         dx, dz = self._offset()
         gx, gy, gz = wp["goal"]
