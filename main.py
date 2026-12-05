@@ -83,24 +83,48 @@ GRIPPER_TIME = 1.0         # s, wait for the gripper to open or close
 # POSITIONS   [x, y, z, roll, pitch, yaw]   metres, degrees
 # roll=180, pitch=0, yaw=0 points the tool straight down.
 # ---------------------------------------------------------------------------
-HOME = [-0.314, 0.325, 0.18, -180, 0, 0.0]            # joint angles, degrees
+HOME = [-0.342, 0.247, 0.200, -180, 0, 0.0]            # joint angles, degrees
 
-ABOVE_PICK = [-0.314, 0.325, 0.18, -180, 0, 0.0]
-PICK = [-0.314, 0.325, 0.132, -180, 0, 0.0]
+ABOVE_PICK = [-0.342, 0.247, 0.160, -180, 0, 0.0]
+PICK = [-0.342, 0.247, 0.132, -180, 0, 0.0]
 
-ALIGN_HOLE = [-0.369, 0.163, 0.176, -180.0, -0.0, -90.0]
-INSERTED_IN_HOLE = [-0.369, INSERT_STOP_Y, 0.176, -180.0, -0.0, -90.0]
+ALIGN_HOLE = [-0.3696, 0.100, 0.1767, -180.0, -0.0, -90.0]
+INSERTED_IN_HOLE = [-0.3696, INSERT_STOP_Y, 0.1767, -180.0, -0.0, -90.0]
 
 ABOVE_HOLE = [-0.369, INSERT_STOP_Y, 0.241, -180.0, -0.0, -90.0]
+
+# Regrip (docs/S4_regrip): at the stop, open, slide back along the rod by
+# the next REGRIP_BACKS value (open fingers around the rod), close and push
+# again. First ones short: the rod sags until it is through the hole.
+# A push whose force stays below EMPTY_BELOW over its first EMPTY_AFTER_MM
+# closed on nothing (behind the rod end): it becomes the final push, the
+# closed fingers push the rod's back end to FINAL_STOP_Y / FINAL_STOP_DISTANCE
+# (25 mm sticking out at the back), and the remaining regrips are skipped.
+REGRIP_BACKS = [0.030, 0.030] + [0.100] * 6   # m, along +y (away from the hole)
+EMPTY_AFTER_MM = 25         # mm of push to judge "empty" over
+EMPTY_BELOW = 2.0           # N, gripped pushes read > 2 N, empty <= 1 N
+# Taught: rod by hand 25 mm out at the back, gripper closed, fingers on
+# the rod end; y (pendant / RViz) and /arduino_distance.
+FINAL_STOP_Y = 0.031           # m, base_link y (taught 2026-12-05)
+FINAL_STOP_DISTANCE = 0.020    # m, /arduino_distance (taught; below the 70 mm fit range)
 
 # Insert speed and force limits by depth, in push order (y goes from
 # ALIGN_HOLE's 0.163 down to INSERTED_IN_HOLE's 0.043). A zone applies until
 # the TCP passes its until_y; past the last one, the last zone applies.
 #   until_y: m (base_link y)   speed: m/s   threshold, contact: N
 # TODO tune: these all equal the current settings.
+# Slow "face" zone around FACE_Y (y where the rod tip touches the hole face):
+# soft first touch, so the search slides with a light press.
+# FACE_Y = TCP y when the tip touches: face ~0.006 (final stop 0.031 - 25 mm)
+# + rod tip ~95 mm ahead of the grip (user). Check it in the log
+# ("contact at y=..."), then narrow the zone to 0.003 / 0.005.
+FACE_Y = 0.100              # m, estimate
+FACE_BEFORE = 0.010         # m, slow zone starts this far before FACE_Y
+FACE_AFTER = 0.010          # m, and ends this far past it
 INSERT_ZONES = [
-    {"until_y": 0.100, "speed": 0.02, "threshold": 5.0, "contact": 4.0},
-    {"until_y": INSERT_STOP_Y, "speed": 0.02, "threshold": 5.0, "contact": 4.0},
+    {"until_y": FACE_Y + FACE_BEFORE, "speed": 0.02, "threshold": 5.0, "contact": 4.0},   # free approach
+    {"until_y": FACE_Y - FACE_AFTER, "speed": 0.003, "threshold": 5.0, "contact": 2.0},   # face + entry
+    {"until_y": INSERT_STOP_Y, "speed": 0.0075, "threshold": 5.0, "contact": 4.0},        # in the hole
 ]
 
 # ---------------------------------------------------------------------------
@@ -117,6 +141,20 @@ STEPS = [
     {"name": "insert",         "pose": INSERTED_IN_HOLE, "insert": True,
      "zones": INSERT_ZONES},
     {"name": "release the rod", "gripper": "open"},
+
+    *[{**step, "unless_empty": True}
+      for i, back in enumerate(REGRIP_BACKS, 1) for step in (
+        {"name": f"regrip {i}: back", "linear": True,
+         "pose": [INSERTED_IN_HOLE[0], INSERT_STOP_Y + back, *INSERTED_IN_HOLE[2:]]},
+        {"name": f"regrip {i}: grab",   "gripper": "close"},
+        {"name": f"regrip {i}: insert", "pose": INSERTED_IN_HOLE, "insert": True,
+         "zones": INSERT_ZONES,
+         "empty_check": {"after_mm": EMPTY_AFTER_MM, "below": EMPTY_BELOW,
+                         "goal_y": FINAL_STOP_Y, "stop_distance": FINAL_STOP_DISTANCE}},
+        {"name": f"regrip {i}: release", "gripper": "open"},
+    )],
+    {"name": "release",        "gripper": "open"},
+
     {"name": "up from place",  "pose": ABOVE_HOLE, "linear": True},
     {"name": "home",           "pose": HOME},
 ]

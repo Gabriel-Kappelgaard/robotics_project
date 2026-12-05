@@ -66,6 +66,13 @@ docs/C5_distance_sensor) reads `stop_distance` or less, whichever comes first.
 A distance older than `stale_s` (no echo) is ignored; the y limit still holds.
 Both values are logged at the end of the push.
 
+Regrip end (docs/S4_regrip): an insert may add "empty_check": {"after_mm",
+"below", "goal_y", "stop_distance"} (mm, N, m, m; stop_distance < 0 = off).
+If the peak force over the push's first after_mm stays below `below`, the
+gripper closed on nothing (behind the rod end): this push becomes the final
+push, from behind, to goal_y / stop_distance, and every later step with
+"unless_empty": True is skipped.
+
 The TCP is whatever is configured on the robot; with a zero TCP offset (the
 URSim default) it is tool0.
 """
@@ -156,6 +163,12 @@ ACTIVE = ("MOVING", "PUSH", "SHIFT", "SETTLE")   # states the force stop guards
 
 
 def parse_step(i, wp):
+    step = _parse_step(i, wp)
+    step["unless_empty"] = wp.get("unless_empty", False)
+    return step
+
+
+def _parse_step(i, wp):
     name = wp.get("name", f"#{i}")
     speed = wp.get("speed")
     if "joints" in wp:
@@ -173,9 +186,14 @@ def parse_step(i, wp):
             if not 0 <= z["contact"] < z["threshold"]:
                 raise ValueError(f'step {name}: zone at y={z["until_y"]}: '
                                  'contact must be below threshold')
+        check = wp.get("empty_check")
+        if check is not None and set(check) != {"after_mm", "below", "goal_y",
+                                                "stop_distance"}:
+            raise ValueError(f'step {name}: "empty_check" needs exactly '
+                             '"after_mm", "below", "goal_y", "stop_distance"')
         return {"name": name, "move": "insert", "speed": speed,
                 "force_stop": True, "pose": to_ur_pose(wp["pose"]),
-                "goal": wp["pose"][:3], "zones": zones}
+                "goal": wp["pose"][:3], "zones": zones, "empty_check": check}
     if "pose" in wp:
         return {"name": name, "move": "linear" if wp.get("linear") else "pose",
                 "speed": speed, "pose": to_ur_pose(wp["pose"]),
@@ -253,6 +271,11 @@ class WaypointMove(Node):
         self.contact_y = None   # insert step: y of the contact that began it
         self.feed = False       # insert step: is this slide feeding along y
         self.zone = None        # insert step: zone the push speed is from
+        self.push_y0 = None     # insert step: y where it started
+        self.peak = 0.0         # insert step: peak |force| so far
+        self.checked = False    # insert step: empty check done
+        self.final = False      # insert step: became the final push
+        self.empty = False      # a push found the gripper empty (skip unless_empty)
         self.t_pause_end = 0.0
         self.force = None
         self.t_force = 0.0
@@ -321,6 +344,10 @@ class WaypointMove(Node):
     # ---- actions ---------------------------------------------------------
     def _start_step(self):
         wp = self.waypoints[self.idx]
+        if wp["unless_empty"] and self.empty:
+            self.get_logger().info(f'skip {wp["name"]} (gripper was empty)')
+            self._pause(0.0)
+            return
         if wp["move"] == "gripper" and not self._bridge_ready(self.gripper_pub):
             return
         self.get_logger().info(
@@ -335,6 +362,7 @@ class WaypointMove(Node):
         if wp["move"] == "insert":
             if self.search is None:     # first try: nominal x/z, push
                 self.search = 0
+                self.push_y0, self.peak = self._tcp_base_link()[1], 0.0
                 self._push()
             else:                       # resumed after a force stop
                 self._next_offset()
@@ -391,9 +419,14 @@ class WaypointMove(Node):
         x, y, z = self.rr.getActualTCPPose()[:3]
         return -x, -y, z
 
+    def _goal_y(self):
+        """Insert goal y; the empty check's goal_y once it's the final push."""
+        wp = self.waypoints[self.idx]
+        return wp["empty_check"]["goal_y"] if self.final else wp["goal"][1]
+
     def _push_dir(self):
         """+1 or -1: which way along base_link y the goal lies."""
-        goal_y = self.waypoints[self.idx]["goal"][1]
+        goal_y = self._goal_y()
         return 1.0 if goal_y > self._tcp_base_link()[1] else -1.0
 
     def _limits(self):
@@ -419,15 +452,35 @@ class WaypointMove(Node):
 
     def _push_done(self):
         """Why the push is over ("y" or "distance"), or None."""
-        goal_y = self.waypoints[self.idx]["goal"][1]
+        goal_y = self._goal_y()
         if self.push_dir * (self._tcp_base_link()[1] - goal_y) >= 0:
             return "y"
-        stop_d = self.p["stop_distance"]
+        stop_d = (self.waypoints[self.idx]["empty_check"]["stop_distance"]
+                  if self.final else self.p["stop_distance"])
         if (stop_d > 0 and self.distance is not None
                 and time.monotonic() - self.t_distance <= self.stale
                 and self.distance <= stop_d):
             return "distance"
         return None
+
+    def _empty_check(self):
+        """After after_mm of push: peak below `below` -> final push."""
+        check = self.waypoints[self.idx]["empty_check"]
+        if check is None or self.checked:
+            return
+        pushed = abs(self._tcp_base_link()[1] - self.push_y0) * 1000
+        if pushed < check["after_mm"]:
+            return
+        self.checked = True
+        if self.peak < check["below"]:
+            self.empty = self.final = True
+            self.get_logger().info(
+                f'peak {self.peak:.2f} N < {check["below"]} N over {pushed:.0f} mm: '
+                f'gripper empty, final push to y={check["goal_y"]}')
+            self._push()
+        else:
+            self.get_logger().info(
+                f'peak {self.peak:.2f} N over {pushed:.0f} mm: rod gripped')
 
     def _offset(self):
         """x/z offset from the goal of the current search point."""
@@ -439,6 +492,7 @@ class WaypointMove(Node):
         the next offset."""
         self.rc.speedStop(DECEL_L)
         y = self._tcp_base_link()[1]
+        self.get_logger().info(f"contact at y={y:.4f} m (force={self.force:.2f} N)")
         reset = self.p["search_reset_mm"] / 1000
         if (self.contact_y is None
                 or self.push_dir * (y - self.contact_y) >= reset):
@@ -463,7 +517,7 @@ class WaypointMove(Node):
             return
         dx, dz = self._offset()
         gx, gy, gz = wp["goal"]
-        y = self._tcp_base_link()[1]
+        y = y_now = self._tcp_base_link()[1]
         # Feed further in while sliding, unless already pressed to threshold
         self.feed = abs(self.force) < self._limits()["threshold"] - self.hyst
         if self.feed:
@@ -476,7 +530,7 @@ class WaypointMove(Node):
                   * Rotation.from_euler('z', rot, degrees=True)).as_rotvec()
         target = [-(gx + dx), -y, gz + dz, *rotvec]   # UR base
         self.get_logger().warn(
-            f"search offset {self.search}/{len(self.offsets) - 1}: "
+            f"search offset {self.search}/{len(self.offsets) - 1} at y={y_now:.4f} m: "
             f"x={dx * 1000:+.1f} z={dz * 1000:+.1f} mm rot={rot:+.1f} deg "
             f"{'feed' if self.feed else 'no feed'} (force={self.force:.2f} N)")
         if not self.rc.moveL(target, SHIFT_SPEED, SHIFT_ACC, True):
@@ -504,6 +558,8 @@ class WaypointMove(Node):
     def _on_force(self, msg):
         now = time.monotonic()
         self.force, self.t_force = msg.data, now
+        if self.push_y0 is not None:
+            self.peak = max(self.peak, abs(msg.data))
         size = abs(msg.data)   # signed: a sideways hit can read either way
         if size >= self.thr - self.hyst:
             self.t_clear = None
@@ -538,6 +594,7 @@ class WaypointMove(Node):
                 self._force_stop("force signal stale")
                 return
         if self.state == "PUSH":
+            self._empty_check()
             why = self._push_done()
             if why:
                 self.rc.speedStop(DECEL_L)
@@ -579,6 +636,7 @@ class WaypointMove(Node):
                 self.idx += 1
                 self.search = None
                 self.center, self.contact_y = (0.0, 0.0), None
+                self.push_y0, self.checked, self.final = None, False, False
                 if self.idx >= len(self.waypoints):
                     self.state = "DONE"
                     self.get_logger().info("all steps completed")
