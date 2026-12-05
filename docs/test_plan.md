@@ -107,9 +107,9 @@ Every calibration (C1, C2, C3, C5) reports:
 | ID | Topic | Method | Measure | Status |
 |---|---|---|---|---|
 | Y1 | **Full cycle baseline** (+ S3/S4 leftovers) | Pick → insert → regrips → final push, current speeds, N = 10. Before: in-process log in `waypoints.py` (force, y, speed, zone → csv; a 2nd RTDE client breaks `main.py`); fix stale zone comments in `main.py`; check `FACE_Y` vs logged contact (0.0695) | Success rate (= S3 + S4 pass), cycle time, protrusion; plots force + speed vs y with zone bounds; threshold margins vs measured peaks (all thresholds, incl. free-move 5/4 N vs S1 noise) | ✅ done: in-process csv log + `tools/plot_cycle.py`; fixes (stall, `EMPTY_BELOW` 0.5 N, robot-y stops, `FACE_Y` 0.086, limits above friction, no slow zone in short regrips) → full cycle DONE 3/3, **208 → 97 s** at 60 % speed; N = 10 dropped for Y3 (user); leftovers → Y2 / Y3 ([notes](Y1_full_cycle/README.md)) |
-| Y2 | **Speed up** | Cycle time breakdown; then faster free moves, blend radius, shorter pauses, faster push. Limit: stopping distance = speed × sensor delay | Cycle time vs success rate | ⬜ |
+| Y2 | **Cycle time** (speed up + improve search; Y4 merged) | Cycle time breakdown from the Y1 log; then faster free moves, blend radius, shorter pauses/gripper waits, faster push; faster/fewer search slides (histogram of search offset at success → correct hole/pick poses). Limit: stopping distance = speed × sensor delay (HX711 ~10 Hz) | Cycle time vs success rate; search steps per insert | ⬜ |
 | Y3 | **Multiple rods** | Pose list / pattern in `main.py`; **adjust gripper angle** (open/close °) for multi-rod pickups | Rods inserted / tried, total time | ⬜ |
-| Y4 | **Improve search** | Histogram of search offset at success → correct hole/pick poses | Fewer search steps per insert | ⬜ |
+| Y4 | **Improve search** | Histogram of search offset at success → correct hole/pick poses | Fewer search steps per insert | ❌ merged into Y2 |
 
 - Video of each Y run, next to the force plot.
 
