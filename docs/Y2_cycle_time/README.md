@@ -76,6 +76,17 @@ One row per change, newest last. Slider 60 % unless noted. Before = Y1 20:23 (97
 | 9 (cont.) | same | | 21:21 | **FAULT** at 122 s (first insert, y 0.0598) | 106 (SHIFT 86 s, settle 12 s, push 15 s) | Feed by force works: force held at 4–7 N with back-offs (one ~11 N spike on the 2nd slide of each search), no 12–19 N ratchet. But 15 friction contacts from y 70.7 to 59.3, ~1 mm each; force rarely drops below 4 N after a slide → offsets run out |
 | 10 | `SEARCH_RESET_MM` 1.0 → **0.3 mm**; hole push 10 → **5 mm/s** (user) | Fin stack: edges every 0.4–2.4 mm reused one search; 1–3 N overshoot per sample | 21:29 | link lost at regrip 4 (71 s) | 17 (first insert 2 + 2, regrip 1: 5 × 2, regrip 2: 1 + 2) | **Through the hole** (user: "worked so well"). Every fin contact freed in 1–2 slides, force 4–6.7 N, no FAULT. Steps 1–20 70.5 s vs 71.2 s (20:23): same time, but on a rough rod (21:21 needed 106 slides) |
 | 11 | Hole push 5 → **7.5 mm/s** (user) | 21:29 got through at 5 mm/s; pushes ate the move / gripper gain | 21:34 | **DONE 78.2 s** (was 97.4) | 15 (2 per contact, 8 contacts) | First full cycle in Y2. Every fin contact freed in 1–2 slides; search force 4.1–6.1 N. Inserts: first 20.4 → 19.4, r1 11.8 → 8.6, r2 11.7 → 13.8, long r3–r5 5.7–6.2 → 3.9–4.2 s |
+| 12 | `RESUME_DELAY` 1.0 → **0.3 s** (new setting, passed as `resume_delay`), `PAUSE_AFTER_MOVE` 0.1 → 0.05 s; hole push 7.5 → **10 mm/s** (user) | ~0.8 s waits before 3 moves (21:34); pushes 39.5 s | 21:40 (`RODS = [0]`, Y3 code otherwise idle) | **DONE 74.4 s** | 27 (face 2; regrip 2: 11 fin contacts, ~2 slides each) | "Really good" (user). First insert and regrip 1 without a fin contact; regrip 2 caught 11 fins (4.0–4.8 N) and got through. Waits 5.3 → 2.1 s. `RESUME_DELAY` also applies after a force stop on a free move (resumes 0.3 s after the force is low) |
+
+### Run 21:40 (waits 0.3 / 0.05 s, hole 10 mm/s; DONE 74 s)
+
+![breakdown](plots/breakdown.png)
+
+![run 21:40](plots/run_214038_done.png)
+
+- **97.4 → 78.2 → 74.4 s** (−24 % vs Y1), 60 % slider; final y 0.0452, empty at regrip 5 (0.17 N).
+- Inserts 21:34 → 21:40: first 19.4 → 16.5, r1 8.6 → 3.4, r2 13.8 → 22.9 (11 fins), long r3–r5 3.8–4.1 s. Fin contacts vary a lot per run (21:34 spread over all inserts, 21:40 all in regrip 2).
+- Waits 5.3 → 2.1 s (`RESUME_DELAY` 0.3 s); joint moves 9.8 → 8.1 s.
 
 ### Run 21:34 (all Y2 changes; DONE 78 s)
 
@@ -193,7 +204,9 @@ One row per change, newest last. Slider 60 % unless noted. Before = Y1 20:23 (97
 | Value | Old | New |
 |---|---|---|
 | `SEARCH_ROT_DEG` | 0.5° | 0 ❌ → 0.25° ❌ → 0.5° |
-| Hole zone speed | 20 mm/s | 10 → 5 → 7.5 mm/s (to verify) |
+| Hole zone speed | 20 mm/s | 10 → 5 → 7.5 → 10 mm/s (to verify) |
+| `RESUME_DELAY` (new in `main.py`) | 1.0 s | 0.3 s (to verify) |
+| `PAUSE_AFTER_MOVE` | 0.1 s | 0.05 s (to verify) |
 | `SEARCH_RESET_MM` | 1.0 mm | 0.3 mm (to verify) |
 | Long regrip speed (`REGRIP_ZONES`) | 30 mm/s | 45 mm/s (to verify) |
 | Search feed inside the hole (`waypoints.py`) | 0.25 mm in below threshold, else hold | in below contact, hold to threshold, back off 0.25 mm at threshold (to verify) |

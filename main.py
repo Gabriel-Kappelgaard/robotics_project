@@ -87,7 +87,8 @@ JOINT_SPEED = 2.0          # rad/s     moves without "linear"
 JOINT_ACC = 2.0            # rad/s^2 (Y2: 1.0 -> 2.0)
 LINEAR_SPEED = 1.0        # m/s       straight-line moves
 LINEAR_ACC = 1.2          # m/s^2 (Y2: 0.6 -> 1.2)
-PAUSE_AFTER_MOVE = 0.1     # s, short stop after every move
+PAUSE_AFTER_MOVE = 0.05    # s, short stop after every move (Y2: 0.1 -> 0.05)
+RESUME_DELAY = 0.3         # s, a move starts once the force was low this long (Y2: 1.0 -> 0.3; ~0.8 s waits after a pressed push)
 GRIPPER_TIME = 0.3         # s, wait for the gripper to open or close (Y2: 1.0 -> 0.3, user)
 LOG_DIR = Path(__file__).parent / "docs/Y1_full_cycle/data"   # "" = no run log
 
@@ -141,8 +142,8 @@ INSERT_ZONES = [
     # the contact straight to the threshold (no contact search) -> reverted.
     # 10 mm/s (was 20): force jumped ~4 N in one 10 Hz sample at y 63-66 (Y2);
     # 5 mm/s: softer hit on each fin edge (the hole is a stack of fins, Y2);
-    # 7.5 mm/s: 5 worked (1-2 slides per fin), a bit faster (user)
-    {"until_y": INSERT_STOP_Y, "speed": 0.0075, "threshold": 5.5, "contact": 4.0,         # in the hole
+    # 7.5 mm/s: 5 worked (1-2 slides per fin), a bit faster (user); 10 mm/s (user)
+    {"until_y": INSERT_STOP_Y, "speed": 0.01, "threshold": 5.5, "contact": 4.0,         # in the hole
      "search_step_mm": SEARCH_IN_STEP_MM, "search_max_mm": SEARCH_IN_MAX_MM},
 ]
 # The long (REGRIP_LONG) regrips: rod already sticks out on the far side ->
@@ -199,7 +200,7 @@ if __name__ == "__main__":
         robot_ip=ROBOT_IP, force_stop=FORCE_STOP, threshold=THRESHOLD,
         speed_j=JOINT_SPEED, acc_j=JOINT_ACC,
         speed_l=LINEAR_SPEED, acc_l=LINEAR_ACC,
-        pause_s=PAUSE_AFTER_MOVE, gripper_s=GRIPPER_TIME,
+        pause_s=PAUSE_AFTER_MOVE, gripper_s=GRIPPER_TIME, resume_delay=RESUME_DELAY,
         contact_threshold=CONTACT_THRESHOLD,
         search_step_mm=SEARCH_STEP_MM, search_max_mm=SEARCH_MAX_MM,
         search_reset_mm=SEARCH_RESET_MM, search_feed_mm=SEARCH_FEED_MM,

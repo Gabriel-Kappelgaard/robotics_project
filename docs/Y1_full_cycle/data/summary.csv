@@ -28,3 +28,4 @@ run,end_state,cycle_s,empty_at,final_y_m,final_distance_mm,contacts,search_offse
 20261205-212331_log_check,stopped,0.4,,,,0,0,0,,0,
 20261205-212952_log_check,FAULT,71.0,,0.0525,22.9,9,17,0,5.41 6.27 6.89 4.70,0,"FAULT: robot link lost, protective/emergency stop, or control script not running; restart the node to continue"
 20261205-213407_log_check,DONE,78.2,regrip 5: insert,0.0454,29.5,8,15,0,6.18 7.13 5.51 4.99 5.29 1.36,0,
+20261205-214038_log_check,DONE,74.4,rod 1: regrip 5: insert,0.0452,27.0,12,21,0,3.46 3.40 7.01 4.44 4.62 1.06,0,
