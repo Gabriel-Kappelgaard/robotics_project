@@ -1,0 +1,4 @@
+t,host_t,step,step_name,level,text
+41258.903999999995,0.0295,1,open gripper,info,[1/43] gripper: open gripper
+41259.937999999995,1.0485,2,above pick,info,[2/43] pose: above pick
+41263.414,4.4691,3,down to pick,info,[3/43] linear: down to pick

@@ -27,7 +27,8 @@ Each step is done in order, top to bottom. Kinds of steps:
         further in (none once the force is at THRESHOLD: no backoff, it just
         slides on) and turns the last joint +-SEARCH_ROT_DEG (alternate
         slides); a contact SEARCH_RESET_MM further in starts a new search
-        around where it got to
+        around where it got to (inside the hole, i.e. zones with their own
+        search grid: around the same centre)
     {"name": "...", "pose": [...], "insert": True, "zones": INSERT_ZONES}
         same, with the push speed and both thresholds set by how far in the
         rod is (see INSERT_ZONES)
@@ -65,9 +66,9 @@ THRESHOLD = 5.0             # N, stop at this force or above
 CONTACT_THRESHOLD = 4.0     # N, insert: contact, search (must be below THRESHOLD)
 SEARCH_STEP_MM = 0.25       # insert: x/z step between search offsets
 SEARCH_MAX_MM = 1.0        # insert: search up to this far from the hole's x/z
-SEARCH_RESET_MM = 1.0      # insert: this much further in, start a new search
+SEARCH_RESET_MM = 0.3      # insert: this much further in, start a new search (Y2: 1.0 -> 0.3, fin edges ~1 mm apart reused one search)
 SEARCH_FEED_MM = 0.25      # insert: push this much further in during each slide
-SEARCH_ROT_DEG = 0.5       # insert: turn the last joint +-this on alternate slides
+SEARCH_ROT_DEG = 0.5       # insert: turn the last joint +-this on alternate slides (Y2: 0 and 0.25 jammed; 0.5 freed a 6 N jam)
 # Inside the hole the rod can't slide 1 mm sideways: finer search there
 # (zones "in the hole" and REGRIP_ZONES).
 SEARCH_IN_STEP_MM = 0.25     # insert: x/z step for searches inside the hole
@@ -83,11 +84,11 @@ INSERT_STOP_Y = 0.053        # m, base_link y; C5 set 2, 25 mm point (UR y -0.05
 INSERT_STOP_DISTANCE = -1    # m, /arduino_distance at the same point (taught 0.031, 178.8 us)
 
 JOINT_SPEED = 2.0          # rad/s     moves without "linear"
-JOINT_ACC = 1.0            # rad/s^2
+JOINT_ACC = 2.0            # rad/s^2 (Y2: 1.0 -> 2.0)
 LINEAR_SPEED = 1.0        # m/s       straight-line moves
-LINEAR_ACC = 0.6          # m/s^2
+LINEAR_ACC = 1.2          # m/s^2 (Y2: 0.6 -> 1.2)
 PAUSE_AFTER_MOVE = 0.1     # s, short stop after every move
-GRIPPER_TIME = 1.0         # s, wait for the gripper to open or close
+GRIPPER_TIME = 0.3         # s, wait for the gripper to open or close (Y2: 1.0 -> 0.3, user)
 LOG_DIR = Path(__file__).parent / "docs/Y1_full_cycle/data"   # "" = no run log
 
 # ---------------------------------------------------------------------------
@@ -135,8 +136,13 @@ FACE_AFTER = 0.016          # m, and ends this far past it
 INSERT_ZONES = [
     {"until_y": FACE_Y + FACE_BEFORE, "speed": 0.02, "threshold": 5.0, "contact": 4.0},   # free approach
     {"until_y": FACE_Y - FACE_AFTER, "speed": 0.003, "threshold": 5.0, "contact": 2.0},   # face + entry
-    # in the hole: steady push friction up to 2.8 N (Y1) -> 4 / 5.5 N (was 3 / 4)
-    {"until_y": INSERT_STOP_Y, "speed": 0.02, "threshold": 5.5, "contact": 4.0,         # in the hole
+    # in the hole: steady push friction up to 2.8 N (Y1), 3.5 N (Y2 20:41)
+    # -> 4 / 5.5 N (was 3 / 4). 5 / 6.5 tried (Y2 20:47): force jumped past
+    # the contact straight to the threshold (no contact search) -> reverted.
+    # 10 mm/s (was 20): force jumped ~4 N in one 10 Hz sample at y 63-66 (Y2);
+    # 5 mm/s: softer hit on each fin edge (the hole is a stack of fins, Y2);
+    # 7.5 mm/s: 5 worked (1-2 slides per fin), a bit faster (user)
+    {"until_y": INSERT_STOP_Y, "speed": 0.0075, "threshold": 5.5, "contact": 4.0,         # in the hole
      "search_step_mm": SEARCH_IN_STEP_MM, "search_max_mm": SEARCH_IN_MAX_MM},
 ]
 # The long (REGRIP_LONG) regrips: rod already sticks out on the far side ->
@@ -148,8 +154,9 @@ REGRIP_LONG = 0.100         # m, regrips this long or longer use REGRIP_ZONES
 SHORT_REGRIP_ZONES = [{**INSERT_ZONES[-1], "until_y": INSERT_STOP_Y}]
 # Long regrips: steady push friction 5-6 N (Y1, rises as the rod gets
 # through) -> 8 / 10 N (was 6 / 8): friction no longer starts searches.
+# 45 mm/s (was 30, Y2): rod through both sides, contacts there are friction.
 REGRIP_ZONES = [
-    {"until_y": INSERT_STOP_Y, "speed": 0.03, "threshold": 10.0, "contact": 8.0,
+    {"until_y": INSERT_STOP_Y, "speed": 0.045, "threshold": 10.0, "contact": 8.0,
      "search_step_mm": SEARCH_IN_STEP_MM, "search_max_mm": SEARCH_IN_MAX_MM},
 ]
 

@@ -55,6 +55,9 @@ on the x/z it got there with.
 During an insert, `threshold` doesn't back off or wait: it stops the push
 or slide and goes straight on to the next offset, at the same y (no feed).
 A slide without feed moves only sideways, so `threshold` doesn't stop it.
+Inside the hole (zones with "search_step_mm") the feed goes by force: in
+below `contact`, hold y between `contact` and `threshold`, back off
+`search_feed_mm` at `threshold` (so the search doesn't press harder and harder).
 An insert may add "zones": a list of {"until_y", "speed", "threshold",
 "contact"} (m, m/s, N, N), in push order. While the TCP hasn't passed a
 zone's until_y (base_link), that zone's push speed, stop threshold and
@@ -122,7 +125,7 @@ DECEL_J, DECEL_L = 2.0, 2.0    # rad/s^2, m/s^2   used when the force stop hits
 PAUSE_SECONDS = 0.5            # pause at each waypoint
 GRIPPER_SECONDS = 1.0          # wait after a gripper step for it to open/close
 SHIFT_SPEED, SHIFT_ACC = 0.01, 0.2    # m/s, m/s^2  sliding to a search offset
-SETTLE_SECONDS = 0.1           # after sliding, before judging the force
+SETTLE_SECONDS = 0.2           # after sliding, before judging the force (Y2: 0.1 -> 0.2, >= 1 new HX711 sample after a 0.15 s slide)
 # speedL's time argument. ur_rtde's speed thread on the robot calls
 # speedl(..., t=SPEED_T) in a loop; with time 0 it calls speedl without t,
 # the loop never yields and the controller stops with C271A1 (low level
@@ -532,11 +535,17 @@ class WaypointMove(Node):
         if (self.contact_y is None
                 or self.push_dir * (y - self.contact_y) >= reset):
             if self.contact_y is not None:
-                self.center = self._offset()
+                # Inside the hole (zone with its own grid) keep the centre:
+                # the rod can't move far sideways, re-centring walked it
+                # 1.2 mm off and jammed it (Y2)
+                kept = "search_step_mm" in self._limits()
+                if not kept:
+                    self.center = self._offset()
                 self._log("info",
                     "further into the hole: new search around "
                     f"x={self.center[0] * 1000:+.1f} "
-                    f"z={self.center[1] * 1000:+.1f} mm")
+                    f"z={self.center[1] * 1000:+.1f} mm"
+                    + (" (kept, in the hole)" if kept else ""))
             self.search = 0
             self.contact_y = y
             self._set_offsets()
@@ -554,12 +563,24 @@ class WaypointMove(Node):
         dx, dz = self._offset()
         gx, gy, gz = wp["goal"]
         y = y_now = self._tcp_base_link()[1]
-        # Feed further in while sliding, unless already pressed to threshold
-        self.feed = abs(self.force) < self._limits()["threshold"] - self.hyst
-        if self.feed:
-            y += self.push_dir * self.p["search_feed_mm"] / 1000
-            if self.push_dir * (y - gy) > 0:   # not past the goal
-                y = gy
+        # Feed further in while sliding, unless already pressed to threshold.
+        # Inside the hole (zone with its own grid) feed by force instead:
+        # in below contact, hold between contact and threshold, back off at
+        # threshold; feeding while pressed ratcheted it up to 11-19 N (Y2)
+        lim, size = self._limits(), abs(self.force)
+        feed_m = self.p["search_feed_mm"] / 1000
+        if size < lim["threshold"] - self.hyst:
+            step, how = feed_m, "feed"
+            if "search_step_mm" in lim and size >= lim["contact"] - self.hyst:
+                step, how = 0.0, "hold"
+        elif "search_step_mm" in lim:
+            step, how = -feed_m, "back off"
+        else:
+            step, how = 0.0, "no feed"
+        self.feed = step > 0   # a feeding slide stops at threshold
+        y += self.push_dir * step
+        if self.push_dir * (y - gy) > 0:   # not past the goal
+            y = gy
         # Turn about the tool z axis = wrist 3 alone when the TCP is on it
         rot = self.p["search_rot_deg"] * (1 if self.search % 2 else -1)
         rotvec = (Rotation.from_rotvec(wp["pose"][3:])
@@ -568,7 +589,7 @@ class WaypointMove(Node):
         self._log("warn",
             f"search offset {self.search}/{len(self.offsets) - 1} at y={y_now:.4f} m: "
             f"x={dx * 1000:+.1f} z={dz * 1000:+.1f} mm rot={rot:+.1f} deg "
-            f"{'feed' if self.feed else 'no feed'} (force={self.force:.2f} N)")
+            f"{how} (force={self.force:.2f} N)")
         if not self.rc.moveL(target, SHIFT_SPEED, SHIFT_ACC, True):
             self._fault("search move rejected")
             return
@@ -690,7 +711,11 @@ class WaypointMove(Node):
             return
         lim = self._limits()   # insert: thresholds at the current y
         if size >= lim["threshold"]:
-            if self.state != "SHIFT" or self.feed:
+            if self.state == "PUSH":
+                # Jumped past the contact in one sample (10 Hz): still a
+                # contact (new search, zone grid); the slide won't feed (Y2)
+                self._on_contact()
+            elif self.state != "SHIFT" or self.feed:
                 # No backoff: slide on to the next offset (no feed)
                 self._stop_motion()
                 self._next_offset()
