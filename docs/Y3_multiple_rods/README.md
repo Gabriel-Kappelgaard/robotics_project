@@ -55,6 +55,8 @@
 
 ![cycle](plots/20261205-222337_y3_cycle.png)
 
+- Video of this run: recorded, stored separately (user's cloud storage, not in the repo).
+
 - Time goes to the searches: first insert + regrips 1–2 (122 search offsets, 49 contacts); regrips 3–5 are 4 s each.
 - Hole ends (x): aims −0.369 / −0.3875 / −0.406, ended −0.3686 / −0.3873 / −0.4065 (within 0.5 mm); rod 3 still needed 15 searches at the face.
 
@@ -85,7 +87,7 @@ Earlier runs:
 ## Open
 
 - Searches (first insert + regrips 1–2) are most of the 90 s per rod → Y2 search work applies per rod.
-- Video + photo of the rod setup (`media/`).
+- Photo of the rod setup (`media/`).
 - Keep the laptop awake during runs (log lost at sleep).
 - Face search holds 5–7.5 N with no feed (Y2 search settings).
 
