@@ -134,6 +134,8 @@ Reliability is beyond this project's scope (user); these are the points to discu
 | Topic | Finding | Next step |
 |---|---|---|
 | **Search reliability** | 7 of 38 logged runs DONE (most others tuning runs or link drops); most contacts clear in 1–2 slides, but some need 10–30 and a few FAULT ("no opening") on fins inside the hole ([Y2](Y2_cycle_time/README.md#search-statistics-all-runs-old-y4)) | UR `forceMode` + spiral search; wiggle about the tip (C4, 250 mm); Y2 idea C; then an N/N series |
+| **Rods not straight** | Rods less straight than assumed: the face search found the hole −0.2…+0.8 mm off the taught x/z, varying per rod, so no fixed pose correction helps (Y2 idea H rejected) | Straighter rods, or check / sort them before use; a search that tolerates a bent rod |
+| **Gripper stiffness** | The gripper–strain-gauge connection is not rigid: higher forces felt risky, and the flex let the rod tilt and jam more easily | Stiffer mount at the gauge; then retry higher push forces and speeds |
 | **Search forces** | Peaks 9.5–11.8 N (Y3), 17 N (Y2 20:41) vs 5–8 N thresholds: no-feed slides aren't force-limited, and the HX711 at ~10 Hz overshoots 1–4 N per sample | Force-limit every slide; HX711 80 Hz mode (C1) |
 | **Rod end detection** | Gripped and empty pushes overlap below 1 N → force check fired early; replaced by a fixed regrip count ([S4](S4_regrip/README.md#from-the-run-logs-y1y3-made-afterwards)) | Servo position / current feedback, or sense the rod end directly |
 | **Success rate** | Not measured (no N/N series at final settings) | Series of N runs per change |
