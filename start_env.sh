@@ -4,10 +4,10 @@
 #   ursim        : URSim in docker (container "ursim", host networking)
 #   real         : physical robot, set ROBOT_IP=<ip>
 #   --build      : colcon build the workspace first
-#   --no-arduino : skip arduino_bridge and run waypoints with force_stop:=false
+#   --no-arduino : skip arduino_bridge and run main.py with force_stop:=false
 #   --driver     : run ur_robot_driver (External Control) with its RViz instead of
-#                  the RTDE view; waypoints/main.py can't run while it is running
-# Env overrides: UR_TYPE (ur3e, ur5e, ur10e, ...; default ur3e), ROBOT_IP, PORT (Arduino serial port), THRESHOLD, WS (workspace)
+#                  the RTDE view; main.py can't run while it is running
+# Env overrides: UR_TYPE (ur3e, ur5e, ur10e, ...; default ur3e), ROBOT_IP, PORT (Arduino serial port), WS (workspace)
 # Stop everything: tmux kill-session -t ur
 set -euo pipefail
 
@@ -26,7 +26,6 @@ for arg in "$@"; do
 done
 WS="${WS:-$HOME/robotics_project}"
 PORT="${PORT:-/dev/ttyACM0}"
-THRESHOLD="${THRESHOLD:-512}"
 UR_TYPE="${UR_TYPE:-ur3e}"
 SESSION=ur
 
@@ -135,17 +134,17 @@ if $ARDUINO; then
   tmux send-keys -t "$ECHO_PANE" "sleep 6; ros2 topic echo /arduino_force std_msgs/msg/Int32" C-m
   # live plot of corrected vs raw force
   win plot 6 "ros2 run rqt_plot rqt_plot /arduino_force/data /arduino_force_raw/data"
-  FORCE_ARGS="-p threshold:=$THRESHOLD"
+  FORCE_ARGS=""
 else
-  FORCE_ARGS="-p force_stop:=false"
+  FORCE_ARGS=" -p force_stop:=false"
 fi
 
-# 4. Shell (first window): pendant hint for the driver, else the waypoints
+# 4. Shell (first window): pendant hint for the driver, else the main.py
 #    command pre-typed (not executed)
 if $DRIVER; then
   tmux send-keys -t "$SESSION:shell" "echo 'Pendant: External Control host IP $HOST_IP, port 50002, then press play'" C-m
 else
-  tmux send-keys -t "$SESSION:shell" "ros2 run ur_app_demo waypoints --ros-args -p robot_ip:=$ROBOT_IP $FORCE_ARGS"
+  tmux send-keys -t "$SESSION:shell" "python3 $WS/main.py --ros-args -p robot_ip:=$ROBOT_IP$FORCE_ARGS"
 fi
 
 tmux select-window -t "$SESSION:shell"

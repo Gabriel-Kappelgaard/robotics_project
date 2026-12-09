@@ -55,6 +55,7 @@ from pathlib import Path
 # Use the waypoints code straight from src/, so edits there need no rebuild.
 sys.path.insert(0, str(Path(__file__).parent / "src/ur_app_control/ur_app_demo_py"))
 from ur_app_demo.waypoints import run  # noqa: E402
+from rclpy.utilities import remove_ros_args  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -230,6 +231,7 @@ STEPS = [step for i in RODS for step in rod_steps(i)]
 
 
 if __name__ == "__main__":
+    args = remove_ros_args(sys.argv)   # --ros-args ... is not the label
     run(STEPS,
         robot_ip=ROBOT_IP, force_stop=FORCE_STOP, threshold=THRESHOLD,
         speed_j=JOINT_SPEED, acc_j=JOINT_ACC,
@@ -239,4 +241,4 @@ if __name__ == "__main__":
         search_step_mm=SEARCH_STEP_MM, search_max_mm=SEARCH_MAX_MM,
         search_reset_mm=SEARCH_RESET_MM, search_feed_mm=SEARCH_FEED_MM,
         search_rot_deg=SEARCH_ROT_DEG, stop_distance=INSERT_STOP_DISTANCE,
-        log_dir=str(LOG_DIR), log_label=sys.argv[1] if len(sys.argv) > 1 else "run")
+        log_dir=str(LOG_DIR), log_label=args[1] if len(args) > 1 else "run")

@@ -31,13 +31,13 @@ Do the one-time [setup](#setup) first. Then:
 ```
 
 This opens a tmux session with URSim, RViz, the Arduino bridge and a shell with
-the waypoints command already typed. Use `--no-arduino` to run without the
+the `main.py` command already typed (`robot_ip` set for the chosen mode). Use `--no-arduino` to run without the
 force sensor, and `./start_env.sh real` with `ROBOT_IP=<ip>` for the real robot.
 
 Add `--driver` to run UR's own driver (`ur_robot_driver`) instead of the RTDE
 view, for the robot's External Control program to connect to. The `shell`
 window prints the host IP to set in External Control (port 50002). While the
-driver runs, `waypoints` and `main.py` can't control the robot. For the UR3e:
+driver runs, `main.py` can't control the robot. For the UR3e:
 
 ```bash
 ROBOT_IP=192.168.1.254 ./start_env.sh real --driver
