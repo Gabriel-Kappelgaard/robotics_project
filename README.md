@@ -138,7 +138,16 @@ and moves the gripper on `G1` (close) / `G0` (open).
 | BNO055 IMU SDA / SCL (I²C, address 0x28) | A4 / A5 |
 | Gripper servo signal | D9 |
 | HC-SR04 Trig / Echo | D7 / D5 |
-| All VCC / GND | 5V / GND |
+| HX711, BNO055, HC-SR04 VCC / GND | 5V / GND |
+| Gripper servo + / − | **External power supply**, not the Arduino (below) |
+
+> **Important: power the servo from an external power supply.** Connect the
+> servo's + and − to a separate supply at the servo's rated voltage (check its
+> datasheet), and connect the supply's − to an Arduino GND as well (common
+> ground, otherwise the signal on D9 doesn't work). Only the signal wire goes
+> to D9. Don't power the servo from the Arduino's 5V pin: when it grips, the
+> current draw can drop the voltage and reset the Arduino or disturb the force
+> readings.
 
 The BNO055's +y axis must point along the strain gauge axis.
 
@@ -168,9 +177,13 @@ HC-SR04 wiring).
 ## 3. Robot
 
 1. **Network:** connect the PC to the robot with an Ethernet cable (or the
-   same switch). Give the PC a fixed address on the robot's subnet, e.g.
-   `192.168.1.10`, mask `255.255.255.0`. On WSL with mirrored networking, set
-   it on the Windows adapter. Check with `ping 192.168.1.254`.
+   same switch).
+   - Robot's IP: on the pendant, Settings → System → Network (ours is
+     `192.168.1.254`). If it differs, use it as `ROBOT_IP` / `robot_ip`.
+   - Your PC's IP on that network: `ip route get 192.168.1.254` (the address
+     after `src`). It must be on the same subnet as the robot (e.g.
+     `192.168.1.x`).
+   - Check the connection: `ping 192.168.1.254`.
 2. **Remote control:** on the pendant, enable Settings → System → Remote
    Control, then switch the robot to *Remote* (top right). Otherwise ur_rtde
    can't upload its control script.
