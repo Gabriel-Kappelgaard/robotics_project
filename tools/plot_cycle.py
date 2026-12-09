@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Plot main.py run logs (waypoints.py log_dir, docs/Y1_full_cycle) and
+Plot main.py run logs (runs/, or the copies in docs/*/data) and
 summarise them.
 
-    python3 tools/plot_cycle.py docs/Y1_full_cycle/data/*
+    python3 tools/plot_cycle.py runs/*
 
 Per run folder: cycle.png, one panel per insert step: |force| (corrected,
 raw) and push speed vs TCP y, with the zone bounds (dashed) and the zone's

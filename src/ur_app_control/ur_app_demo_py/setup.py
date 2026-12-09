@@ -13,17 +13,15 @@ setup(
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         ('share/' + package_name + '/launch', glob('launch/*.py')),
-        ('share/' + package_name + '/config', glob('config/*.yaml')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='gabri',
     maintainer_email='gabriel@kappelgaard.com',
-    description='UR3e waypoint and force-stop demos using ur_rtde',
+    description='UR3e rod pick-and-insert over ur_rtde, with an Arduino force sensor and gripper',
     license='TODO: License declaration',
     entry_points={
         'console_scripts': [
-            'waypoints = ur_app_demo.waypoints:main',
             'arduino_bridge = ur_app_demo.arduino_bridge:main',
             'rtde_joint_states = ur_app_demo.rtde_joint_states:main',
             'rtde_demo = ur_app_demo.rtde_demo:main',

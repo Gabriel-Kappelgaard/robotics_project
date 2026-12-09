@@ -5,5 +5,5 @@ __pycache__/
 *.pyc
 .idea/
 
-# record_run.py default output (real data goes in docs/<topic>/data)
+# main.py and record_run.py logs (copy the ones worth keeping to docs/<topic>/data)
 runs/

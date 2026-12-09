@@ -131,7 +131,7 @@ fi
 if $ARDUINO; then
   win bridge 3 "ros2 launch ur_app_demo arduino_bridge.launch.py port:=$PORT"
   ECHO_PANE=$(tmux split-window -t "$SESSION:bridge" -v -P -F '#{pane_id}')
-  tmux send-keys -t "$ECHO_PANE" "sleep 6; ros2 topic echo /arduino_force std_msgs/msg/Int32" C-m
+  tmux send-keys -t "$ECHO_PANE" "sleep 6; ros2 topic echo /arduino_force std_msgs/msg/Float32" C-m
   # live plot of corrected vs raw force
   win plot 6 "ros2 run rqt_plot rqt_plot /arduino_force/data /arduino_force_raw/data"
   FORCE_ARGS=""

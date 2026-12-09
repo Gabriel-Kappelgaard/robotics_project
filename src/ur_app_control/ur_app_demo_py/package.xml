@@ -3,7 +3,7 @@
 <package format="3">
   <name>ur_app_demo</name>
   <version>0.0.0</version>
-  <description>UR3e waypoint and force-stop demos using ur_rtde</description>
+  <description>UR3e rod pick-and-insert over ur_rtde, with an Arduino force sensor and gripper</description>
   <maintainer email="gabriel@kappelgaard.com">gabri</maintainer>
   <license>TODO: License declaration</license>
 
