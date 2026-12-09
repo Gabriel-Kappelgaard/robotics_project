@@ -139,10 +139,10 @@ and moves the gripper on `G1` (close) / `G0` (open).
 | Gripper servo signal | D9 |
 | HC-SR04 Trig / Echo | D7 / D5 |
 | HX711, BNO055, HC-SR04 VCC / GND | 5V / GND |
-| Gripper servo + / − | **External 6 V power supply**, not the Arduino (below) |
+| Gripper servo + / − | **External 7 V power supply**, not the Arduino (below) |
 
-> **Important: power the servo from an external 6 V power supply.** Connect
-> the servo's + and − to the 6 V supply, and connect the supply's − to an
+> **Important: power the servo from an external 7 V power supply.** Connect
+> the servo's + and − to the 7 V supply, and connect the supply's − to an
 > Arduino GND as well (common ground, otherwise the signal on D9 doesn't
 > work). Only the signal wire goes to D9. Don't power the servo from the
 > Arduino's 5V pin: when it grips, the current draw can drop the voltage and
